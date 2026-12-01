@@ -1,6 +1,6 @@
 // Keeps Punch Card opening with no signal. Always tries the network first,
 // so updates show up as soon as you're online.
-const CACHE = "punch-card-v3";
+const CACHE = "punch-card-v4";
 const SHELL = ["./", "./index.html", "./config.js", "./manifest.webmanifest",
   "./icon-192.png", "./icon-512.png", "./apple-touch-icon.png"];
 
@@ -19,7 +19,7 @@ self.addEventListener("fetch", e => {
   if (req.method !== "GET") return;
   const url = new URL(req.url);
   const mine = url.origin === self.location.origin;
-  const lib = url.hostname === "www.gstatic.com" || url.hostname === "fonts.googleapis.com" || url.hostname === "fonts.gstatic.com";
+  const lib = url.hostname === "www.gstatic.com" || url.hostname === "fonts.googleapis.com" || url.hostname === "fonts.gstatic.com" || url.hostname === "cdnjs.cloudflare.com";
   if (!mine && !lib) return; // leave sync traffic alone
   e.respondWith(
     fetch(req).then(res => {

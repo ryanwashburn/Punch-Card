@@ -238,6 +238,18 @@ tr.sel td:first-child{box-shadow:inset 3px 0 0 var(--stamp)}
 .tc-back,.tc-btn{appearance:none;font:inherit;font-weight:700;font-size:.9rem;padding:9px 14px;border-radius:4px;cursor:pointer;border:1.5px solid var(--ink);background:transparent;color:var(--ink)}
 .tc-back{background:var(--ink);color:var(--bg)}
 .tc-hint{margin:0;color:var(--muted);font-size:.85rem;max-width:80ch}
+.tc-send{background:var(--stamp)!important;color:var(--stamp-ink)!important;border-color:var(--stamp)!important}
+.sendp{max-width:560px;width:100%;background:var(--card);border:1px solid var(--rule);border-radius:6px;padding:16px;display:flex;flex-direction:column;gap:12px}
+.sendp h3{margin:0;font-size:1.15rem;font-weight:800}
+.sendp .hint{margin:0;font-size:.82rem;color:var(--muted)}
+.sendp .fld{display:flex;flex-direction:column;gap:5px}
+.sendp label{font-size:.66rem;font-weight:700;letter-spacing:.09em;text-transform:uppercase;color:var(--muted)}
+.sendp input,.sendp textarea{width:100%;font:inherit;font-size:16px;padding:10px 12px;border:1px solid var(--rule);border-radius:4px;background:var(--soft);color:var(--ink)}
+.sendp textarea{resize:vertical;line-height:1.4}
+.sendp .row2{display:flex;gap:12px;flex-wrap:wrap;align-items:center}
+.sendp .punch{width:auto;flex:1;min-width:180px;font-size:1rem;padding:14px}
+.snd-status{margin:0;font-size:.88rem;color:var(--ink);min-height:1em}
+.snd-status.err{color:var(--stamp)}
 .tc-scroll{overflow-x:auto;-webkit-overflow-scrolling:touch;border-radius:4px;background:#cfd3d6;padding:14px}
 .sheet{width:1240px;background:#fbfbf8;color:#111;padding:34px 24px 26px;font-family:"Helvetica Neue",Helvetica,Arial,sans-serif;box-shadow:0 2px 10px rgba(0,0,0,.25);color-scheme:light}
 .sheet{font-family:var(--body)}
@@ -455,8 +467,22 @@ textarea#copybox{width:100%;font-family:var(--mono);font-size:.72rem;min-height:
     <div class="tc-bar-r">
       <button type="button" class="tc-btn" id="tcFit">Fit to screen</button>
       <button type="button" class="tc-btn" id="tcReset">Refill from punches</button>
+      <button type="button" class="tc-btn tc-send" id="tcSend">Send time card</button>
     </div>
   </div>
+  <form class="sendp" id="sendPanel" hidden novalidate aria-labelledby="sendTitle">
+    <h3 id="sendTitle">Send time card</h3>
+    <p class="hint">Sends this time card as a PDF from your own email.</p>
+    <div class="fld"><label for="snd-to">Send to</label><input type="email" id="snd-to" list="sndList" autocomplete="off" inputmode="email" placeholder="approver@production.com"><datalist id="sndList"></datalist><span class="hint" id="snd-tohint"></span></div>
+    <div class="fld"><label for="snd-sub">Subject</label><input id="snd-sub" autocomplete="off"></div>
+    <div class="fld"><label for="snd-msg">Message</label><textarea id="snd-msg" rows="3"></textarea></div>
+    <div class="row2">
+      <button type="submit" class="punch" id="snd-go">Prepare PDF</button>
+      <button type="button" class="link" id="snd-text">Email without PDF</button>
+      <button type="button" class="link" id="snd-cancel">Cancel</button>
+    </div>
+    <p class="snd-status" id="snd-status" role="status"></p>
+  </form>
   <p class="tc-hint" id="tcHint"></p>
   <div class="tc-scroll" id="tcScroll">
     <div class="sheet" id="sheet">
@@ -1326,6 +1352,92 @@ $("tcReset").addEventListener("click",()=>{
   clearTimeout(resetArmed);resetArmed=null;b.textContent="Refill from punches";
   const wk=curWk();delete tcDocs[wk];saveTC(wk);fillTC();toast("Time card refilled from your punches");
 });
+// ---------- Send time card: a PDF of the sheet, sent from the user's own email ----------
+let sendPdf=null;
+function weekMeta(){
+  const wd=weekDays();let proj="",job="",emp="";
+  wd.forEach(d=>{const r=days[key(d)]||{};if(r.project)proj=r.project;if(r.job)job=r.job;if(r.emp)emp=r.emp});
+  const L=tcDocs.tclists||{};const find=(kd,n)=>(L[kd]||[]).find(e=>e.name&&n&&e.name.toLowerCase()===n.toLowerCase())||{};
+  const we=wd[6];
+  return {proj,job,emp,pE:find("project",proj),jE:find("job",job),
+    weTxt:(we.getMonth()+1)+"/"+we.getDate()+"/"+we.getFullYear(),
+    weKey:we.getFullYear()+"-"+String(we.getMonth()+1).padStart(2,"0")+"-"+String(we.getDate()).padStart(2,"0")};
+}
+function sndStatus(t,err){const s=$("snd-status");s.textContent=t;s.className="snd-status"+(err?" err":"")}
+function resetSendBtn(){sendPdf=null;$("snd-go").textContent="Prepare PDF"}
+function loadScript(src){return new Promise((ok,bad)=>{if(document.querySelector('script[src="'+src+'"]'))return ok();const s=document.createElement("script");s.src=src;s.onload=ok;s.onerror=()=>bad(new Error("load"));document.head.appendChild(s)})}
+async function makeTimecardPdf(fileName){
+  await loadScript("https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js");
+  await loadScript("https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js");
+  if(document.activeElement&&document.activeElement.blur)document.activeElement.blur();
+  const sheet=$("sheet"),z=sheet.style.zoom;sheet.style.zoom="";
+  let canvas;
+  try{canvas=await window.html2canvas(sheet,{scale:2,backgroundColor:"#fbfbf8",logging:false,useCORS:true})}
+  finally{sheet.style.zoom=z}
+  const img=canvas.toDataURL("image/jpeg",0.92);
+  const pdf=new window.jspdf.jsPDF({orientation:"landscape",unit:"pt",format:"letter"});
+  const pw=792,ph=612,m=18,sc=Math.min((pw-2*m)/canvas.width,(ph-2*m)/canvas.height);
+  const w=canvas.width*sc,h=canvas.height*sc;
+  pdf.addImage(img,"JPEG",(pw-w)/2,(ph-h)/2,w,h);
+  return new File([pdf.output("blob")],fileName,{type:"application/pdf"});
+}
+function mailtoLink(to,sub,body){return "mailto:"+encodeURIComponent(to).replace(/%40/g,"@")+"?subject="+encodeURIComponent(sub)+"&body="+encodeURIComponent(body)}
+function openMail(href){const a=document.createElement("a");a.href=href;document.body.appendChild(a);a.click();a.remove()}
+function validTo(){const to=$("snd-to").value.trim();if(!/^\S+@\S+\.\S+$/.test(to)){sndStatus("Enter the email address to send it to.",true);$("snd-to").focus();return ""}return to}
+$("tcSend").addEventListener("click",()=>{
+  const p=$("sendPanel");
+  if(!p.hidden){p.hidden=true;return}
+  const m=weekMeta();
+  const opts=[[m.jE.approver,"Timecard approver"],[m.pE.payemail,"Payroll"]].filter(o=>o[0]);
+  const dl=$("sndList");dl.textContent="";opts.forEach(([v,l])=>{const o=document.createElement("option");o.value=v;o.label=l;dl.appendChild(o)});
+  if(!$("snd-to").value)$("snd-to").value=opts.length?opts[0][0]:"";
+  $("snd-tohint").textContent=opts.length?opts.map(o=>o[1]+": "+o[0]).join(" · "):"Add a timecard approver email to your job title, or a payroll email to your project, and it will fill in here.";
+  const who=m.emp||$("h-name").value.trim();
+  $("snd-sub").value="Timecard – "+[who,m.job].filter(Boolean).join(", ")+" – week ending "+m.weTxt;
+  $("snd-msg").value="Hi,\n\nMy time card for the week ending "+m.weTxt+(m.proj?" on "+m.proj:"")+" is attached.\n\nThanks,\n"+(who||"");
+  sndStatus("");resetSendBtn();p.hidden=false;p.scrollIntoView({behavior:"smooth",block:"nearest"});
+});
+$("snd-cancel").addEventListener("click",()=>{$("sendPanel").hidden=true});
+["snd-to","snd-sub","snd-msg"].forEach(id=>$(id).addEventListener("input",()=>{if(sendPdf)resetSendBtn()}));
+$("sheet").addEventListener("input",()=>{if(sendPdf)resetSendBtn()});
+$("sendPanel").addEventListener("submit",async e=>{
+  e.preventDefault();
+  const to=validTo();if(!to)return;
+  const sub=$("snd-sub").value.trim(),msg=$("snd-msg").value;
+  if(!sendPdf){
+    // Step 1: build the PDF. Sharing has to start from a fresh tap, so step 2 is a second tap.
+    const btn=$("snd-go");btn.disabled=true;sndStatus("Preparing the PDF…");
+    try{
+      const m=weekMeta();
+      const name=("Timecard-"+(m.emp||$("h-name").value.trim()||"week")+"-"+m.weKey).replace(/[^A-Za-z0-9-]+/g,"-")+".pdf";
+      sendPdf=await makeTimecardPdf(name);
+      btn.textContent="Email PDF";
+      sndStatus("PDF ready. Tap Email PDF.");
+    }catch(err){sndStatus("Couldn't make the PDF. Check your connection and try again.",true)}
+    finally{btn.disabled=false}
+    return;
+  }
+  // Step 2: hand the PDF to the device's share sheet (Mail, Gmail, Outlook…)
+  if(navigator.canShare&&navigator.canShare({files:[sendPdf]})){
+    try{if(navigator.clipboard)navigator.clipboard.writeText(to).catch(()=>{})}catch(err){}
+    try{
+      await navigator.share({files:[sendPdf],title:sub,text:msg});
+      sndStatus("Choose your email app. The share sheet can't fill in the recipient, so paste "+to+" into To (it's copied).");
+    }catch(err){if(err&&err.name==="AbortError")sndStatus("Sharing cancelled. Tap Email PDF to try again.");else sndStatus("Couldn't open sharing. Try Email without PDF instead.",true)}
+    return;
+  }
+  // No file sharing here (some computers): save the PDF and open a pre-filled email to attach it to
+  const url=URL.createObjectURL(sendPdf);const a=document.createElement("a");a.href=url;a.download=sendPdf.name;document.body.appendChild(a);a.click();a.remove();
+  setTimeout(()=>URL.revokeObjectURL(url),60000);
+  openMail(mailtoLink(to,sub,msg));
+  sndStatus("The PDF was downloaded as "+sendPdf.name+". Attach it to the email that just opened.");
+});
+$("snd-text").addEventListener("click",()=>{
+  const to=validTo();if(!to)return;
+  openMail(mailtoLink(to,$("snd-sub").value.trim(),$("snd-msg").value.replace(/ is attached\./," is below.")+"\n\n"+summary()));
+  sndStatus("Opening your email app with the week summary in the message.");
+});
+
 $("exportBtn").addEventListener("click",()=>{saveNote();fillTC();$("pcView").hidden=true;$("tcView").hidden=false;applyFit();window.scrollTo(0,0)});
 $("tcBack").addEventListener("click",()=>{$("tcView").hidden=true;$("pcView").hidden=false;render();window.scrollTo(0,0)});
 
