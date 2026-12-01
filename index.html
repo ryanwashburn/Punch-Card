@@ -1194,7 +1194,7 @@ function tcInp(id,scope,ro,label){const i=document.createElement("input");i.id=i
       const td=el("td","c-"+c+(ci===15||ci===20?" tl":"")+(c==="mp"?" diag":""));
       if(c==="day")td.appendChild(el("span","ord",ORD[i]));
       else if(c==="rtype"&&i<3)td.appendChild(el("b","",["1X","1.5X","2X"][i]));
-      else td.appendChild(tcInp("g"+i+"-"+c,"week",(c==="rhrs"||c==="rtot")&&i<3,ORD[i]+" "+names[c]));
+      else td.appendChild(tcInp("g"+i+"-"+c,"week",false,ORD[i]+" "+names[c]));
       tr.appendChild(td);
     });
     tb.appendChild(tr);
@@ -1205,7 +1205,7 @@ function tcInp(id,scope,ro,label){const i=document.createElement("input");i.id=i
   fa.appendChild(lay);
   const g1=el("td");g1.colSpan=6;fa.appendChild(g1);
   const tht=el("td","th-tot","TOTAL HOURS");tht.colSpan=3;fa.appendChild(tht);
-  ["x1","x15","x2","blank","mp"].forEach(c=>{const td=el("td","tb"+(c==="x1"?" tl":"")+(c==="mp"?" diag":""));td.appendChild(tcInp("t-"+c,"week",XK.includes(c),"Total "+names[c]));fa.appendChild(td)});
+  ["x1","x15","x2","blank","mp"].forEach(c=>{const td=el("td","tb"+(c==="x1"?" tl":"")+(c==="mp"?" diag":""));td.appendChild(tcInp("t-"+c,"week",false,"Total "+names[c]));fa.appendChild(td)});
   ["racct","rrate"].forEach((c,j)=>{const td=el("td","bx"+(j===0?" tl":""));td.appendChild(tcInp("t-"+c,"week",false,"Meal penalty "+names[c]));fa.appendChild(td)});
   const mpT=el("td","bx mpl","MP");fa.appendChild(mpT);
   ["rhrs","rtot"].forEach(c=>{const td=el("td","bx");td.appendChild(tcInp("t-"+c,"week",false,"Meal penalty "+names[c]));fa.appendChild(td)});
@@ -1216,7 +1216,7 @@ function tcInp(id,scope,ro,label){const i=document.createElement("input");i.id=i
   const ta=document.createElement("textarea");ta.id="tc-comments";ta.dataset.scope="week";cw.appendChild(ta);cm.appendChild(cw);fb.appendChild(cm);
   const g2=el("td");g2.colSpan=5;fb.appendChild(g2);
   const tal=el("td","tamt");tal.colSpan=4;tal.appendChild(el("span","","TOTAL"));tal.appendChild(el("br"));tal.appendChild(el("span","","AMOUNT"));fb.appendChild(tal);
-  const tat=el("td","tamtbox");tat.appendChild(tcInp("t-amount","week",true,"Total amount"));fb.appendChild(tat);
+  const tat=el("td","tamtbox");tat.appendChild(tcInp("t-amount","week",false,"Total amount"));fb.appendChild(tat);
   tf.appendChild(fb);
   t.appendChild(th);t.appendChild(tb);t.appendChild(tf);
 
@@ -1255,8 +1255,8 @@ function fillTC(){
   const comp={};let proj="",job="",emp="",loc="";const notes=[];const alc={car:0,kit:0,cell:0};
   wd.forEach((d,i)=>{
     const k=key(d),r=days[k]||{},p="g"+i+"-";
-    comp[p+"state"]="NY";
-    comp[p+"date"]=(d.getMonth()+1)+"/"+d.getDate();
+    // Only what you entered goes on the card: no default State, and dates only on days with times
+    if(ALLT_HAS(r))comp[p+"date"]=(d.getMonth()+1)+"/"+d.getDate();
     if(r.loc)comp[p+"city"]=r.loc;
     if(r.in){
       // Travel moves the call earlier (travel in) and the wrap later (travel out), and counts toward the day's hours
@@ -1266,7 +1266,6 @@ function fillTC(){
       const wrapT=(r.out&&tr.out)?shiftT(r.out,tr.out):r.out;
       comp[p+"call"]=fmtTC(callT);comp[p+"m1o"]=fmtTC(r.lo);comp[p+"m1i"]=fmtTC(r.li);comp[p+"wrap"]=fmtTC(wrapT);
       const w=worked(r,k)+tr.in+(r.out?tr.out:0);comp[p+"total"]=hrsTxt(w);
-      comp[p+"x1"]=hrsTxt(Math.min(w,480));comp[p+"x15"]=hrsTxt(Math.min(Math.max(w-480,0),240));comp[p+"x2"]=hrsTxt(Math.max(w-720,0));
     }
     if(r.project)proj=r.project;if(r.job)job=r.job;if(r.emp)emp=r.emp;if(r.loc)loc=r.loc;
     ["car","kit","cell"].forEach(a=>{if(r[a])alc[a]++});
@@ -1288,47 +1287,19 @@ function fillTC(){
   comp["h-loanout"]=eE.loanout||"";comp["h-fedid"]=eE.fedid||"";comp["h-ssn4"]=eE.ssn4||"";
   comp["h-job"]=job+(jE.occ?" / "+jE.occ:"");comp["h-rate"]=jE.rate||"";comp["h-guar"]=jE.guar||"";
   comp["tc-comments"]=notes.join("\n");
-  // Box rental: use the kit rate saved with the job title (or the employee's default kit) when there is one
-  const kitE=jE.kit||eE.kit;
-  if(alc.kit&&kitE&&+kitE.rate){
-    const kr=+kitE.rate;
-    comp["a1-1"]=kitE.per==="week"?"Kit "+money(kr)+"/wk":"Kit "+money(kr)+" × "+alc.kit+" = "+money(kr*alc.kit);
-  }else comp["a1-1"]=alc.kit?"Kit: "+alc.kit+" day"+(alc.kit>1?"s":""):"";
-  comp["a1-3"]=alc.car?"Car: "+alc.car+" day"+(alc.car>1?"s":""):"";
-  const phE=jE.phone||eE.phone;
-  if(alc.cell&&phE&&+phE.rate){
-    const pr=+phE.rate;
-    comp["a3-3"]=phE.per==="week"?"Cell "+money(pr)+"/wk":"Cell "+money(pr)+" × "+alc.cell+" = "+money(pr*alc.cell);
-  }else comp["a3-3"]=alc.cell?"Cell: "+alc.cell+" day"+(alc.cell>1?"s":""):"";
+  // Allowances: just the days you marked, no dollar amounts
+  const dayTxt=(lab,n)=>n?lab+": "+n+" day"+(n>1?"s":""):"";
+  comp["a1-1"]=dayTxt("Kit",alc.kit);comp["a1-3"]=dayTxt("Car",alc.car);comp["a3-3"]=dayTxt("Cell",alc.cell);
   document.querySelectorAll("#sheet [data-scope]").forEach(inp=>{
     if(document.activeElement===inp)return;
     if(inp.dataset.scope==="hdr"){const f=inp.id.slice(2);inp.value=(hdr[f]!=null&&hdr[f]!=="")?hdr[f]:(comp[inp.id]||"")}
     else inp.value=(inp.id in ov)?ov[inp.id]:(comp[inp.id]||"");
   });
   recalcTC();
-  $("tcHint").textContent="Week ending "+comp["h-weekend"]+", filled in from your punches. Tap any box to type in it; your changes are saved. Hours are split 1X for the first 8, 1.5X from 8 to 12, and 2X over 12 — edit them if your contract differs.";
+  $("tcHint").textContent="Week ending "+comp["h-weekend"]+", filled in with only what you entered, plus each day's total hours. Tap any box to type in it; your changes are saved.";
 }
-function recalcTC(){
-  const ov=(tcDocs[curWk()]&&tcDocs[curWk()].cells)||{},hdr=tcDocs.tchdr||{};
-  const num=id=>parseFloat(($(id).value||"").replace(/[^0-9.\-]/g,""))||0;
-  const r2=n=>n?String(+n.toFixed(2)):"";
-  const S={x1:0,x15:0,x2:0};
-  for(let i=0;i<7;i++)XK.forEach(c=>S[c]+=num("g"+i+"-"+c));
-  XK.forEach(c=>{$("t-"+c).value=r2(S[c])});
-  const rate=parseFloat(String($("h-rate").value||"").replace(/[^0-9.]/g,""))||0;
-  let amt=0;
-  for(let i=0;i<7;i++){
-    if(i<3){
-      const rr=$("g"+i+"-rrate");
-      if(!(rr.id in ov)&&document.activeElement!==rr)rr.value=rate?(rate*MULT[i]).toFixed(2):"";
-      $("g"+i+"-rhrs").value=r2(S[XK[i]]);
-      const t=S[XK[i]]*(parseFloat(String(rr.value).replace(/[^0-9.]/g,""))||0);
-      $("g"+i+"-rtot").value=t?t.toFixed(2):"";amt+=t;
-    }else amt+=num("g"+i+"-rtot");
-  }
-  amt+=num("t-rtot");
-  $("t-amount").value=amt?"$"+amt.toFixed(2):"";
-}
+// The time card does no pay math: 1X / 1.5X / 2X, rates, totals and Total Amount are yours to fill in
+function recalcTC(){}
 const tcTimers={};
 function saveTC(id){
   clearTimeout(tcTimers[id]);
