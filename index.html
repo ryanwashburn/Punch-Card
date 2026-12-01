@@ -86,6 +86,10 @@ button:focus-visible,input:focus-visible,select:focus-visible{outline:2px solid 
 
 .meta{display:flex;flex-direction:column;gap:12px;padding-bottom:14px;border-bottom:1px dashed var(--rule)}
 .job{display:flex;flex-direction:column;gap:5px}
+.pickrow{display:flex;gap:8px;align-items:stretch}
+.pickrow select{flex:1;min-width:0}
+.gear{appearance:none;flex:none;width:48px;display:grid;place-items:center;border:1px solid var(--rule);border-radius:4px;background:var(--soft);color:var(--ink);cursor:pointer}
+.gear:hover{border-color:var(--ink)}
 .job label.devchk{display:flex;align-items:center;gap:8px;margin-bottom:4px;font-size:.85rem;font-weight:600;letter-spacing:0;text-transform:none;color:var(--ink);cursor:pointer}
 .devchk input:disabled+span{color:var(--muted)}
 .addf .defhint{margin-top:-8px}
@@ -346,15 +350,15 @@ textarea#copybox{width:100%;font-family:var(--mono);font-size:.72rem;min-height:
     <div class="meta">
       <div class="job">
         <label for="f-project">Project name</label>
-        <select id="f-project"></select>
+        <div class="pickrow"><select id="f-project"></select><button type="button" class="gear" id="g-project" aria-label="Project settings" title="Project settings"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83-2.83l.06-.06A1.65 1.65 0 0 0 4.68 15a1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 2.83-2.83l.06.06A1.65 1.65 0 0 0 9 4.68a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 2.83l-.06.06A1.65 1.65 0 0 0 19.4 9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg></button></div>
       </div>
       <div class="job">
         <label for="f-emp">Employee name</label>
-        <select id="f-emp"></select>
+        <div class="pickrow"><select id="f-emp"></select><button type="button" class="gear" id="g-emp" aria-label="Employee settings" title="Employee settings"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83-2.83l.06-.06A1.65 1.65 0 0 0 4.68 15a1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 2.83-2.83l.06.06A1.65 1.65 0 0 0 9 4.68a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 2.83l-.06.06A1.65 1.65 0 0 0 19.4 9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg></button></div>
       </div>
       <div class="job">
         <label for="f-job">Job title</label>
-        <select id="f-job"></select>
+        <div class="pickrow"><select id="f-job"></select><button type="button" class="gear" id="g-job" aria-label="Job title settings" title="Job title settings"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83-2.83l.06-.06A1.65 1.65 0 0 0 4.68 15a1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 2.83-2.83l.06.06A1.65 1.65 0 0 0 9 4.68a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 2.83l-.06.06A1.65 1.65 0 0 0 19.4 9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg></button></div>
       </div>
     </div>
     <div class="slip-head">
@@ -1451,8 +1455,12 @@ const ADD_SPEC={
     fields:[["dept","Dept","For example Grip, Electric, Camera"],["deptadmin","Dept timecard admin","",false,"check"],["name","Job title","",true],["defjob","Default title for this employee","",false,"check"],["depthead","Dept head"],["occ","Occ. code","Occupation code from your deal memo"],["rate","Hourly rate ($)","Used to work out 1X, 1.5X and 2X totals",false,"decimal"],["guar","Guaranteed hours","",false,"decimal"],["freq","Hiring frequency","",false,"select",["Core","Regular","Daily"]],["approver","Timecard approver email","Who approves your time card",false,"email"],["invite","Invitee Timecard access","Send employee invite",false,"select",["View only","Edit with approval","Full personal access","Additional admin"]]]}
 };
 let addKind=null;
-function openAdd(kind){
-  addKind=kind;const sp=ADD_SPEC[kind];
+// Opening with a name shows that saved item's settings to view or change; without one it adds a new item
+const EDIT_TITLE={project:"Project settings",emp:"Employee settings",job:"Job title settings"};
+let addEdit=null;
+function findEntry(kind,n){return n?((((tcDocs.tclists||{})[kind])||[]).find(e=>e.name&&e.name.toLowerCase()===n.toLowerCase())||null):null}
+function openAdd(kind,editName){
+  addKind=kind;const sp=ADD_SPEC[kind];addEdit=editName||null;
   fillPick("f-"+kind,kind,(days[selected]||{})[kind]||"");
   $("addTitle").textContent=sp.title;$("addSub").textContent=sp.sub;$("addMsg").textContent="";
   $("addSave").textContent="Save "+PICK_LABEL[kind];
@@ -1495,12 +1503,23 @@ function openAdd(kind){
     box.appendChild(f);
   });
   $("xBoxes").hidden=kind!=="job";
-  if(kind==="job"){const ee=empEntry();jobDraft={kit:ee&&ee.kit?clone(ee.kit):null,car:ee&&ee.car?clone(ee.car):null,phone:ee&&ee.phone?clone(ee.phone):null};updXBoxes()}
+  const cur=addEdit?(findEntry(kind,addEdit)||{name:addEdit}):null;
+  if(kind==="job"){
+    const src=cur||empEntry();
+    jobDraft={kit:src&&src.kit?clone(src.kit):null,car:src&&src.car?clone(src.car):null,phone:src&&src.phone?clone(src.phone):null};updXBoxes();
+  }
+  if(cur){
+    $("addTitle").textContent=EDIT_TITLE[kind];$("addSave").textContent="Save changes";
+    sp.fields.forEach(([k,,,,mode])=>{const el=$("add-"+k);if(!el)return;
+      if(mode==="check"){if(k==="defjob"){const ee=empEntry();el.checked=!!(ee&&ee.defaultJob&&ee.defaultJob.toLowerCase()===cur.name.toLowerCase())}else el.checked=!!cur[k]}
+      else el.value=cur[k]||""});
+  }
   $("pcView").hidden=true;$("addView").hidden=false;window.scrollTo(0,0);
   setTimeout(()=>$("add-name").focus(),50);
 }
 function closeAdd(){$("addView").hidden=true;$("pcView").hidden=false;addKind=null;render();window.scrollTo(0,0)}
 $("addBack").addEventListener("click",closeAdd);
+["project","emp","job"].forEach(kd=>$("g-"+kd).addEventListener("click",()=>{const v=$("f-"+kd).value;openAdd(kd,v&&v.indexOf("__")!==0?v:null)}));
 $("addCancel").addEventListener("click",closeAdd);
 $("addForm").addEventListener("submit",e=>{
   e.preventDefault();
@@ -1511,15 +1530,21 @@ $("addForm").addEventListener("submit",e=>{
   if(badEm){$("addMsg").textContent="That "+badEm[1].toLowerCase()+" doesn't look right. Check it, or leave it blank.";$("add-"+badEm[0]).focus();return}
   if(!entry.name){$("addMsg").textContent="Enter the "+sp.fields.find(f=>f[3])[1].toLowerCase()+" to save it.";$("add-name").focus();return}
   const lists=Object.assign({},tcDocs.tclists);
-  const arr=(lists[kind]||[]).filter(x=>x.name&&x.name.toLowerCase()!==entry.name.toLowerCase());
+  const oldName=addEdit,renamed=!!oldName&&oldName!==entry.name;
+  const arr=(lists[kind]||[]).filter(x=>x.name&&x.name.toLowerCase()!==entry.name.toLowerCase()&&!(oldName&&x.name.toLowerCase()===oldName.toLowerCase()));
   const setDefJob=!!entry.defjob;delete entry.defjob;
   const devU=!!entry.devuser;delete entry.devuser;
   if(kind==="project"){const n=curEmpName();if(n){if(devU)ls(false,"pc-devemp",n);else if(devEmp().toLowerCase()===n.toLowerCase())ls(false,"pc-devemp","")}}
+  if(renamed&&kind==="job")lists.emp=(lists.emp||[]).map(e=>e.defaultJob&&e.defaultJob.toLowerCase()===oldName.toLowerCase()?Object.assign({},e,{defaultJob:entry.name}):e);
   arr.push(entry);lists[kind]=arr;tcDocs.tclists=lists;saveTC("tclists");
   if(setDefJob)saveEmpDefault("defaultJob",entry.name);
+  else if(kind==="job"&&oldName){const ee=empEntry();if(ee&&ee.defaultJob&&ee.defaultJob.toLowerCase()===entry.name.toLowerCase())saveEmpDefault("defaultJob","")}
+  // A new name carries over to every day that used the old one
+  if(renamed)Object.keys(days).forEach(k=>{const r=days[k];if(r&&r[kind]&&r[kind].toLowerCase()===oldName.toLowerCase()){days[k]=Object.assign({},r,{[kind]:entry.name});if(store)store.save(k,days[k])}});
+  if(renamed)ls(false,"pc-days",JSON.stringify(days));
   const rec=Object.assign({},days[selected]||{});rec[kind]=entry.name;
   closeAdd();setRec(selected,rec);
-  toast(ADD_SPEC[kind].title.replace("New ","").replace(/^./,c=>c.toUpperCase())+" saved: "+entry.name);
+  toast(oldName?"Changes saved":ADD_SPEC[kind].title.replace("New ","").replace(/^./,c=>c.toUpperCase())+" saved: "+entry.name);
 });
 
 // ---------- Kit and Car pages, opened from New job title ----------
