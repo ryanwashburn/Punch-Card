@@ -202,6 +202,9 @@ tr.nrow td{border-top:0;padding-top:0;font-family:var(--body);font-size:.8rem;co
 .sum{display:flex;justify-content:space-between;gap:10px;border-top:1px dashed var(--rule);padding-top:12px;font-size:.88rem;flex-wrap:wrap}
 .mpsum{order:3;flex-basis:100%;display:flex;justify-content:space-between;gap:10px}
 .mpsum.has b{color:var(--warn)}
+.mpsum{align-items:center}
+.gchk{margin-left:auto;display:inline-flex;align-items:center;gap:6px;font-size:.85rem;font-weight:600;color:var(--ink);cursor:pointer}
+.gchk input{width:18px;height:18px;margin:0;accent-color:var(--go)}
 .sum b{font-family:var(--mono);font-weight:700}
 
 .card{background:var(--card);border:1px solid var(--rule);border-radius:6px;overflow:hidden}
@@ -418,7 +421,7 @@ textarea#copybox{width:100%;font-family:var(--mono);font-size:.72rem;min-height:
     <div class="sum">
       <span>Lunch <b id="lunchLen">0:00</b></span>
       <span id="travSum" hidden>Travel <b id="travLen">0:00</b></span>
-      <span class="mpsum" id="mpSum">Meal penalties L/D <b id="mpLen">0 / 0</b></span>
+      <span class="mpsum" id="mpSum"><span>Meal penalties L/D</span><label class="gchk"><input type="checkbox" id="graceChk">Grace</label><b id="mpLen">0 / 0</b></span>
       <span>Worked <b id="dayTotal">0:00</b></span>
     </div>
     <div class="allow" role="group" aria-label="Allowances for this day">
@@ -832,7 +835,7 @@ function showTA(t){$("taBody").textContent=taText(t);$("taModal").hidden=false;$
 function setRec(k,rec){
   const taBefore=taFor(k);
   // Lunch moved out of the grace window: forget any earlier answer so it can be asked again
-  if((rec.grace||rec.graceNo)&&!graceWin(rec)){rec=Object.assign({},rec);delete rec.grace;delete rec.graceNo;graceAsked.delete(k)}
+  if(rec.graceNo&&!graceWin(rec)){rec=Object.assign({},rec);delete rec.graceNo;graceAsked.delete(k)}
   // A day with times keeps the project, employee and job title showing in the dropdowns
   if(k===selected&&ALLT_HAS(rec))["project","emp","job","loc"].forEach(f=>{const v=$("f-"+f).value.trim();if(!rec[f]&&v&&v.indexOf("__")!==0)rec[f]=v});
   const clean={};FIELDS.concat(CREW,"project","emp","job","loc","note","trA","trB","trDir","tr2","car","kit","cell","pd","grace","graceNo").forEach(f=>{if(rec[f])clean[f]=rec[f]});
@@ -905,7 +908,7 @@ function render(){
   $("lunchLen").textContent=fmtDur(lunchMins(rec,selected));
   $("dayTotal").textContent=fmtDur(worked(rec,selected));
   if(typeof maybeAskGrace==="function"&&typeof graceAsked!=="undefined")setTimeout(()=>maybeAskGrace(selected),0);
-  const mp=mealPen(rec,selected);$("mpLen").textContent=mp.l+" / "+mp.d+(rec.grace?" (grace)":"");$("mpSum").classList.toggle("has",mp.l+mp.d>0);
+  const mp=mealPen(rec,selected);$("mpLen").textContent=mp.l+" / "+mp.d;$("graceChk").checked=!!rec.grace;$("mpSum").classList.toggle("has",mp.l+mp.d>0);
 
   const wd=weekDays();
   const a=wd[0],b=wd[6];
@@ -1816,6 +1819,12 @@ $("graceYes").addEventListener("click",()=>{
   $("graceModal").hidden=true;const k=graceKey;graceKey=null;if(!k)return;
   const rec=Object.assign({},days[k]||{});rec.grace=true;setRec(k,rec);
   toast("Grace noted. No lunch penalty for this day.");
+});
+$("graceChk").addEventListener("change",e=>{
+  const rec=Object.assign({},days[selected]||{});
+  if(e.target.checked){rec.grace=true;delete rec.graceNo}else{delete rec.grace;rec.graceNo=true}
+  graceAsked.add(selected);setRec(selected,rec);
+  toast(e.target.checked?"Grace on for this day":"Grace off for this day");
 });
 $("graceNo").addEventListener("click",()=>{
   $("graceModal").hidden=true;const k=graceKey;graceKey=null;if(!k)return;
