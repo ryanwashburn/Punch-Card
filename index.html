@@ -990,10 +990,16 @@ function saveSettings(){
 function fmtAP(v){return v?fmt12(v).replace(/([ap])$/,s=>" "+s.toUpperCase()+"M"):""}
 // Readout beside each time: full AM/PM time in military mode; hours:minutes in regular decimal mode (AM/PM is already in its dropdown)
 function fmtRd(v){return v?(milOn?fmtAP(v):fmt12(v).slice(0,-1)):""}
+// A saved minute that isn't in the list (say 07 in 6-minute steps) is added so the real time still shows
+function ensureOpt(sel,v){
+  [...sel.options].forEach(o=>{if(o.dataset.extra&&o.value!==v)o.remove()});
+  if(v&&![...sel.options].some(o=>o.value===v)){const o=document.createElement("option");o.value=v;o.textContent=v;o.dataset.extra="1";const after=[...sel.options].find(o=>o.value!==""&&!o.disabled&&+o.value>+v);sel.insertBefore(o,after||null)}
+}
 function fillSel(sel,opts){sel.textContent="";opts.forEach(([v,t,dis])=>{const o=document.createElement("option");o.value=v;o.textContent=t;if(dis)o.disabled=true;sel.appendChild(o)})}
-// Minutes: the quarter hours first, then every minute
+// Minutes: in Military time, 6-minute steps (tenths of an hour); otherwise the quarter hours first, then every minute
 function minuteOpts(){
   const mm=i=>{const v=String(i).padStart(2,"0");return [v,v]};
+  if(milOn)return Array.from({length:10},(_,i)=>mm(i*6));
   return [0,15,30,45].map(mm).concat([["__sep","\u2500\u2500\u2500\u2500",true]],Array.from({length:59},(_,i)=>mm(i+1)).filter(o=>!["15","30","45"].includes(o[0])));
 }
 function applyMode(){
@@ -1068,7 +1074,7 @@ function updDates(rec){
   });
 }
 function setTrav(rec){
-  const put=(n,mn)=>{const h=$("tr"+n+"-h"),m=$("tr"+n+"-m");if(!mn){h.value="";m.value="";return}h.value=String(Math.min(12,Math.floor(mn/60)));const mm=mn%60;m.value=decOn?String(Math.min(9,Math.round(mm/6))):String(mm).padStart(2,"0")};
+  const put=(n,mn)=>{const h=$("tr"+n+"-h"),m=$("tr"+n+"-m");if(!mn){h.value="";m.value="";return}h.value=String(Math.min(12,Math.floor(mn/60)));const mm=mn%60;const mv=decOn?String(Math.min(9,Math.round(mm/6))):String(mm).padStart(2,"0");if(!decOn)ensureOpt(m,mv);m.value=mv};
   put(1,rec.trA||0);put(2,rec.trB||0);
   $("tr1-dir").value=rec.trDir||"in";
   const both=!!rec.tr2;
@@ -1086,7 +1092,7 @@ function setSel(f,v){
   if(!v){h.value="";m.value="";ap.value="AM";rd.textContent="";return}
   const [H,M]=v.split(":").map(Number);
   if(milOn)h.value=String(H);else{ap.value=H<12?"AM":"PM";h.value=String(H%12||12)}
-  m.value=decOn?String(Math.min(9,Math.round(M/6))):String(M).padStart(2,"0");
+  const mv=decOn?String(Math.min(9,Math.round(M/6))):String(M).padStart(2,"0");if(!decOn)ensureOpt(m,mv);m.value=mv;
   rd.textContent=fmtRd(v);
 }
 function onSel(f,changed){
