@@ -838,7 +838,7 @@ function setRec(k,rec){
   if(rec.graceNo&&!graceWin(rec)){rec=Object.assign({},rec);delete rec.graceNo;graceAsked.delete(k)}
   // A day with times keeps the project, employee and job title showing in the dropdowns
   if(k===selected&&ALLT_HAS(rec))["project","emp","job","loc"].forEach(f=>{const v=$("f-"+f).value.trim();if(!rec[f]&&v&&v.indexOf("__")!==0)rec[f]=v});
-  const clean={};FIELDS.concat(CREW,"project","emp","job","loc","note","trA","trB","trDir","tr2","car","kit","cell","pd","grace","graceNo").forEach(f=>{if(rec[f])clean[f]=rec[f]});
+  const clean={};FIELDS.concat(CREW,"project","emp","job","loc","note","trA","trB","trDir","tr2","car","kit","cell","pd","grace","graceNo","autoL").forEach(f=>{if(rec[f])clean[f]=rec[f]});
   if(Object.keys(clean).length){days[k]=clean}else{delete days[k]}
   ls(false,"pc-days",JSON.stringify(days));
   if(store){ Object.keys(clean).length?store.save(k,clean):store.remove(k); }
@@ -1167,7 +1167,10 @@ function setSel(f,v){
 function onSel(f,changed){
   const h=$("f-"+f+"-h"),m=$("f-"+f+"-m"),ap=$("f-"+f+"-ap");
   const rec=Object.assign({},days[selected]||{});
-  if(!h.value){ if(changed==="h"&&rec[f]){m.value="";$("f-"+f+"-rd").textContent="";delete rec[f];setRec(selected,rec)} return; }
+  if(!h.value){ if(changed==="h"&&rec[f]){m.value="";$("f-"+f+"-rd").textContent="";delete rec[f];
+    // clearing one end of lunch also clears the other end if it was filled in automatically
+    const pr=LUNCH_PAIR[f];let o=null;if(pr&&rec.autoL&&rec.autoL[pr[0]]){o=pr[0];delete rec[o];rec.autoL=Object.assign({},rec.autoL);delete rec.autoL[o];if(!Object.keys(rec.autoL).length)delete rec.autoL}
+    setRec(selected,rec);if(o)setSel(o,"")} return; }
   // Picking an hour for an empty time guesses AM/PM: the first choice that comes after
   // the times already set above it; with nothing above, 6-11 is morning and 12-5 afternoon
   if(!milOn&&changed==="h"&&!rec[f]&&!ap.dataset.user){
@@ -1184,8 +1187,22 @@ function onSel(f,changed){
   const M=dec?(+m.value)*6:+m.value;
   rec[f]=String(H).padStart(2,"0")+":"+String(M).padStart(2,"0");
   $("f-"+f+"-rd").textContent=fmtRd(rec[f]);syncAp(f);
+  const other=autoLunch(rec,f);
   setRec(selected,rec);
+  if(other)setSel(other,(days[selected]||{})[other]||"");
 }
+// Lunch pairs: entering one end of a lunch fills the other 30 minutes away, if it's empty.
+// An auto-filled end follows later changes until it's set by hand.
+const LUNCH_PAIR={lo:["li",30],li:["lo",-30],clo:["cli",30],cli:["clo",-30]};
+function addMin(t,d){let m=(mins(t)+d)%1440;if(m<0)m+=1440;return String(Math.floor(m/60)).padStart(2,"0")+":"+String(m%60).padStart(2,"0")}
+function autoLunch(rec,f){
+  const auto=Object.assign({},rec.autoL);delete auto[f];   // this end was just set by hand
+  const pr=LUNCH_PAIR[f];let filled=null;
+  if(pr){const o=pr[0],d=pr[1];if(!rec[o]||auto[o]){rec[o]=addMin(rec[f],d);auto[o]=true;filled=o}}
+  if(Object.keys(auto).length)rec.autoL=auto;else delete rec.autoL;
+  return filled;
+}
+
 $("f-job").addEventListener("change",e=>{
   if(e.target.value==="__new"){openAdd("job");return}
   const v=e.target.value.trim();const cur=days[selected]||{};
