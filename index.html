@@ -831,19 +831,18 @@ function taText(t){
 function showTA(t){$("taBody").textContent=taText(t);$("taModal").hidden=false;$("taOk").focus()}
 function setRec(k,rec){
   const taBefore=taFor(k);
-  const gBefore=graceWin(days[k]||{});
-  if(rec.grace&&!graceWin(rec)){rec=Object.assign({},rec);delete rec.grace}
+  // Lunch moved out of the grace window: forget any earlier answer so it can be asked again
+  if((rec.grace||rec.graceNo)&&!graceWin(rec)){rec=Object.assign({},rec);delete rec.grace;delete rec.graceNo;graceAsked.delete(k)}
   // A day with times keeps the project, employee and job title showing in the dropdowns
   if(k===selected&&ALLT_HAS(rec))["project","emp","job","loc"].forEach(f=>{const v=$("f-"+f).value.trim();if(!rec[f]&&v&&v.indexOf("__")!==0)rec[f]=v});
-  const clean={};FIELDS.concat(CREW,"project","emp","job","loc","note","trA","trB","trDir","tr2","car","kit","cell","pd","grace").forEach(f=>{if(rec[f])clean[f]=rec[f]});
+  const clean={};FIELDS.concat(CREW,"project","emp","job","loc","note","trA","trB","trDir","tr2","car","kit","cell","pd","grace","graceNo").forEach(f=>{if(rec[f])clean[f]=rec[f]});
   if(Object.keys(clean).length){days[k]=clean}else{delete days[k]}
   ls(false,"pc-days",JSON.stringify(days));
   if(store){ Object.keys(clean).length?store.save(k,clean):store.remove(k); }
   render();
   const fresh=taFor(k).find(t=>!taBefore.some(b=>b.from===t.from&&b.to===t.to));
   if(fresh)showTA(fresh);
-  // Lunch out just landed between 6:00 and 6:15 after In: ask whether grace was called
-  if(graceWin(clean)&&!gBefore&&!clean.grace){if(fresh)pendingGrace=k;else showGrace(k)}
+  maybeAskGrace(k);
 }
 
 function punch(field){
@@ -905,6 +904,7 @@ function render(){
   }else tw.hidden=true;
   $("lunchLen").textContent=fmtDur(lunchMins(rec,selected));
   $("dayTotal").textContent=fmtDur(worked(rec,selected));
+  if(typeof maybeAskGrace==="function"&&typeof graceAsked!=="undefined")setTimeout(()=>maybeAskGrace(selected),0);
   const mp=mealPen(rec,selected);$("mpLen").textContent=mp.l+" / "+mp.d+(rec.grace?" (grace)":"");$("mpSum").classList.toggle("has",mp.l+mp.d>0);
 
   const wd=weekDays();
@@ -1797,8 +1797,16 @@ $("carForm").addEventListener("submit",e=>{
 
 $("taOk").addEventListener("click",()=>{$("taModal").hidden=true;if(pendingGrace){const g=pendingGrace;pendingGrace=null;showGrace(g)}});
 // ---------- Grace: lunch out more than 6:00 but less than 6:15 after In ----------
-let graceKey=null,pendingGrace=null;
+var graceKey=null,pendingGrace=null,graceAsked=new Set();
 function graceWin(r){if(!r||!r.in||!r.lo)return false;const a=absTimes(r),e=a.lo-a.in;return e>360&&e<375}
+// Ask once for any day whose lunch is in the window and hasn't been answered yet
+function maybeAskGrace(k){
+  const r=days[k];
+  if(!graceWin(r)||r.grace||r.graceNo||graceAsked.has(k))return;
+  if(!$("pcView")||$("pcView").hidden||!$("graceModal").hidden)return;
+  if(!$("taModal").hidden){pendingGrace=k;return}
+  graceAsked.add(k);showGrace(k);
+}
 function showGrace(k){
   const r=days[k]||{},a=absTimes(r),d=fromKey(k);graceKey=k;
   $("graceBody").textContent="Lunch out on "+DOWL[d.getDay()]+", "+MON[d.getMonth()]+" "+d.getDate()+" was "+fmtDur(a.lo-a.in)+" after In. If grace was called, no lunch penalty is counted.";
@@ -1809,7 +1817,10 @@ $("graceYes").addEventListener("click",()=>{
   const rec=Object.assign({},days[k]||{});rec.grace=true;setRec(k,rec);
   toast("Grace noted. No lunch penalty for this day.");
 });
-$("graceNo").addEventListener("click",()=>{$("graceModal").hidden=true;graceKey=null});
+$("graceNo").addEventListener("click",()=>{
+  $("graceModal").hidden=true;const k=graceKey;graceKey=null;if(!k)return;
+  const rec=Object.assign({},days[k]||{});rec.graceNo=true;setRec(k,rec);
+});
 document.addEventListener("keydown",e=>{if(e.key==="Escape"&&!$("taModal").hidden)$("taModal").hidden=true});
 $("prev").addEventListener("click",()=>{weekOffset--;render()});
 $("next").addEventListener("click",()=>{weekOffset++;render()});
