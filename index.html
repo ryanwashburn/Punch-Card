@@ -50,7 +50,7 @@ h1{font-family:var(--display);font-weight:800;font-size:1.7rem;letter-spacing:-.
 .note{font-size:.78rem;color:var(--muted)}
 
 .slip{background:var(--card);border:1px solid var(--rule);border-radius:6px;padding:18px;display:flex;flex-direction:column;gap:16px;position:relative}
-.slip-head{display:flex;justify-content:space-between;align-items:baseline;gap:10px;flex-wrap:wrap}
+.slip-head{display:flex;justify-content:space-between;align-items:baseline;gap:10px;flex-wrap:wrap;scroll-margin-top:calc(12px + env(safe-area-inset-top,0px))}
 .day-name{font-weight:700;font-size:1.15rem}
 .date-line{display:flex;align-items:center;gap:8px;min-width:0}
 .cal-btn{appearance:none;display:inline-grid;place-items:center;width:36px;height:36px;flex:none;border:1px solid var(--rule);border-radius:4px;background:var(--soft);color:var(--ink);cursor:pointer}
@@ -1005,7 +1005,7 @@ function render(){
       if(c[2]){const s=document.createElement("small");s.textContent=c[2];if(c[3]){const jb=document.createElement("span");jb.className="jb";jb.textContent=c[3];s.appendChild(jb)}td.appendChild(s)}
       tr.appendChild(td);
     });
-    const pick=()=>{saveNote();selected=k;render();window.scrollTo({top:0,behavior:"smooth"})};
+    const pick=()=>{saveNote();selected=k;render();$("dayName").closest(".slip-head").scrollIntoView({behavior:"smooth",block:"start"})};
     tr.addEventListener("click",pick);
     tr.addEventListener("keydown",e=>{if(e.key==="Enter"||e.key===" "){e.preventDefault();pick()}});
     tb.appendChild(tr);
