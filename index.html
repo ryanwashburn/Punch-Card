@@ -110,8 +110,9 @@ button:focus-visible,input:focus-visible,select:focus-visible{outline:2px solid 
 .addf .fld.invite{border-top:1px dashed var(--rule);padding-top:12px}
 .addf .inv-h{font-weight:800;font-size:1rem;color:var(--ink)}
 .addf .flab{font-size:.66rem;font-weight:700;letter-spacing:.09em;text-transform:uppercase;color:var(--muted)}
-.xboxes{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
-#phoneView{max-width:560px;margin:0 auto}
+.xboxes{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}
+@media (max-width:600px){.xboxes{grid-template-columns:repeat(2,minmax(0,1fr))}}
+#phoneView,#pdView{max-width:560px;margin:0 auto}
 .xbox{appearance:none;display:flex;flex-direction:column;align-items:flex-start;gap:6px;padding:14px;min-height:96px;border:1.5px dashed var(--rule);border-radius:6px;background:var(--soft);color:var(--ink);font:inherit;text-align:left;cursor:pointer;min-width:0}
 .xbox:hover{border-color:var(--ink)}
 .xbox .xt{display:flex;align-items:center;gap:8px;font-weight:800;font-size:1.05rem}
@@ -535,6 +536,7 @@ textarea#copybox{width:100%;font-family:var(--mono);font-size:.72rem;min-height:
       <button type="button" class="xbox" id="xKit"><span class="xt"><span class="plus" aria-hidden="true">+</span>Kit</span><span class="xs" id="xKitSum">Add kit rental and inventory</span></button>
       <button type="button" class="xbox" id="xCar"><span class="xt"><span class="plus" aria-hidden="true">+</span>Car</span><span class="xs" id="xCarSum">Add vehicle and insurance</span></button>
       <button type="button" class="xbox" id="xPhone" data-x="phone"><span class="xt"><span class="plus" aria-hidden="true">+</span>Phone</span><span class="xs" id="xPhoneSum">Add phone rental</span></button>
+      <button type="button" class="xbox" id="xPd"><span class="xt"><span class="plus" aria-hidden="true">+</span>Per diem</span><span class="xs" id="xPdSum">Add per diem rate</span></button>
     </div>
     <div id="addTail" style="display:flex;flex-direction:column;gap:14px"></div>
     <div class="msg" id="addMsg" role="status"></div>
@@ -542,6 +544,21 @@ textarea#copybox{width:100%;font-family:var(--mono);font-size:.72rem;min-height:
       <button type="submit" class="punch" id="addSave" style="width:auto;flex:1">Save</button>
       <button type="button" class="link" id="addCancel">Cancel</button>
     </div>
+  </form>
+</section>
+
+<section id="pdView" hidden aria-labelledby="pdTitle">
+  <form class="addf" id="pdForm" novalidate>
+    <button type="button" class="tc-back" id="pdBack">‹ Back to job title</button>
+    <h2 id="pdTitle">Per diem</h2>
+    <p>Your daily per diem rate on this job. It fills in the time card's "Per diem based on ___ days @ ___ U.S. $ per day" line.</p>
+    <div class="fld">
+      <label for="pd-rateIn">Per diem rate (per day)</label>
+      <div class="rateRow"><div class="money"><span aria-hidden="true">$</span><input id="pd-rateIn" inputmode="decimal" autocomplete="off" placeholder="0.00"></div></div>
+    </div>
+    <div class="chkwrap"><label class="chk"><input type="checkbox" id="d-def"><span id="d-deflab">Save this to the employee's profile as the default</span></label><span class="hint" id="d-defhint"></span></div>
+    <div class="msg" id="d-msg" role="status"></div>
+    <div class="row2"><button type="submit" class="punch" style="width:auto;flex:1">Save per diem</button><button type="button" class="link" id="d-remove" hidden>Remove per diem</button></div>
   </form>
 </section>
 
@@ -1335,6 +1352,7 @@ function fillTC(){
   const dayTxt=(lab,n)=>n?lab+": "+n+" day"+(n>1?"s":""):"";
   comp["a1-1"]=dayTxt("Kit",alc.kit);comp["a1-3"]=dayTxt("Car",alc.car);comp["a3-3"]=dayTxt("Cell",alc.cell);
   comp["pd-days"]=alc.pd?String(alc.pd):"";
+  const pdE=jE.pd||eE.pd;comp["pd-rate"]=alc.pd&&pdE&&+pdE.rate?(+pdE.rate).toFixed(2):"";
   document.querySelectorAll("#sheet [data-scope]").forEach(inp=>{
     if(document.activeElement===inp)return;
     if(inp.dataset.scope==="hdr"){const f=inp.id.slice(2);inp.value=(hdr[f]!=null&&hdr[f]!=="")?hdr[f]:(comp[inp.id]||"")}
@@ -1521,7 +1539,7 @@ function openAdd(kind,editName){
   const cur=addEdit?(findEntry(kind,addEdit)||{name:addEdit}):null;
   if(kind==="job"){
     const src=cur||empEntry();
-    jobDraft={kit:src&&src.kit?clone(src.kit):null,car:src&&src.car?clone(src.car):null,phone:src&&src.phone?clone(src.phone):null};updXBoxes();
+    jobDraft={kit:src&&src.kit?clone(src.kit):null,car:src&&src.car?clone(src.car):null,phone:src&&src.phone?clone(src.phone):null,pd:src&&src.pd?clone(src.pd):null};updXBoxes();
   }
   if(cur){
     $("addTitle").textContent=EDIT_TITLE[kind];$("addSave").textContent="Save changes";
@@ -1540,7 +1558,7 @@ $("addForm").addEventListener("submit",e=>{
   e.preventDefault();
   const kind=addKind,sp=ADD_SPEC[kind];
   const entry={};sp.fields.forEach(([k,,,,mode])=>{const el=$("add-"+k);if(mode==="check"){if(el.checked)entry[k]=true;return}const v=el.value.trim();if(v)entry[k]=v});
-  if(kind==="job"){if(jobDraft.kit)entry.kit=clone(jobDraft.kit);if(jobDraft.car)entry.car=clone(jobDraft.car);if(jobDraft.phone)entry.phone=clone(jobDraft.phone)}
+  if(kind==="job"){if(jobDraft.kit)entry.kit=clone(jobDraft.kit);if(jobDraft.car)entry.car=clone(jobDraft.car);if(jobDraft.phone)entry.phone=clone(jobDraft.phone);if(jobDraft.pd)entry.pd=clone(jobDraft.pd)}
   const badEm=sp.fields.find(([k,,,,mode])=>mode==="email"&&entry[k]&&!/^\S+@\S+\.\S+$/.test(entry[k]));
   if(badEm){$("addMsg").textContent="That "+badEm[1].toLowerCase()+" doesn't look right. Check it, or leave it blank.";$("add-"+badEm[0]).focus();return}
   if(!entry.name){$("addMsg").textContent="Enter the "+sp.fields.find(f=>f[3])[1].toLowerCase()+" to save it.";$("add-name").focus();return}
@@ -1592,8 +1610,10 @@ function updXBoxes(){
   $("xCar").classList.toggle("set",!!c);$("xCarSum").textContent=c?(carSummary(c)||"Car added"):"Add vehicle and insurance";
   const ph=jobDraft.phone;
   $("xPhone").classList.toggle("set",!!ph);$("xPhoneSum").textContent=ph?(ph.rate?money(ph.rate)+(ph.per==="week"?" a week":" a day"):"Phone added"):"Add phone rental";
+  const pdr=jobDraft.pd;
+  $("xPd").classList.toggle("set",!!pdr);$("xPdSum").textContent=pdr?money(pdr.rate)+" a day":"Add per diem rate";
 }
-function showView(id){["pcView","addView","kitView","carView","phoneView","tcView"].forEach(v=>$(v).hidden=v!==id);window.scrollTo(0,0)}
+function showView(id){["pcView","addView","kitView","carView","phoneView","pdView","tcView"].forEach(v=>$(v).hidden=v!==id);window.scrollTo(0,0)}
 function defaultChk(p){
   const n=curEmpName(),cb=$(p+"-def");
   cb.checked=false;cb.disabled=!n;
@@ -1634,6 +1654,24 @@ $("kitForm").addEventListener("submit",e=>{
   jobDraft.kit=kit;
   const def=$("k-def").checked;if(def)saveEmpDefault("kit",kit);
   updXBoxes();showView("addView");toast("Kit saved"+(def?" and set as "+curEmpName()+"'s default":""));
+});
+// Per diem
+$("xPd").addEventListener("click",()=>{
+  const pdr=jobDraft.pd||{};
+  $("pd-rateIn").value=pdr.rate||"";
+  defaultChk("d");$("d-msg").textContent="";$("d-remove").hidden=!jobDraft.pd;
+  showView("pdView");setTimeout(()=>$("pd-rateIn").focus(),50);
+});
+$("pdBack").addEventListener("click",()=>showView("addView"));
+$("d-remove").addEventListener("click",()=>{jobDraft.pd=null;updXBoxes();showView("addView");toast("Per diem removed from this job title")});
+$("pdForm").addEventListener("submit",e=>{
+  e.preventDefault();
+  const rate=$("pd-rateIn").value.trim();
+  if(!num$(rate)){$("d-msg").textContent="Enter the per diem as a dollar amount, like 60 or 75.50.";$("pd-rateIn").focus();return}
+  const pdr={rate:num$(rate).toFixed(2)};
+  jobDraft.pd=pdr;
+  const def=$("d-def").checked;if(def)saveEmpDefault("pd",pdr);
+  updXBoxes();showView("addView");toast("Per diem saved"+(def?" and set as "+curEmpName()+"'s default":""));
 });
 // Phone
 function setPhonePer(week){$("p-per").setAttribute("aria-checked",String(week));$("p-lday").classList.toggle("on",!week);$("p-lweek").classList.toggle("on",week)}
