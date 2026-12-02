@@ -168,6 +168,10 @@ tr.nrow td{border-top:0;padding-top:0;font-family:var(--body);font-size:.8rem;co
 .slots.rd4 .tsel{grid-template-columns:52px 50px 62px 40px;gap:4px}
 .tsel select{-webkit-appearance:none;appearance:none;width:100%;min-width:0;font-family:var(--body);font-weight:600;font-size:16px;line-height:1.2;padding:9px 14px 9px 6px;border:1px solid var(--rule);border-radius:4px;color:var(--ink);font-variant-numeric:tabular-nums;
   background:var(--soft) linear-gradient(45deg,transparent 50%,var(--muted) 50%) no-repeat calc(100% - 9px) 52%/4px 4px,var(--soft) linear-gradient(-45deg,transparent 50%,var(--muted) 50%) no-repeat calc(100% - 5px) 52%/4px 4px}
+.tsel .apsel{display:none!important}
+.apbox{display:flex;flex-direction:column;justify-content:center;gap:4px;min-width:0}
+.apb{appearance:none;width:100%;padding:3px 0;border:1px solid var(--rule);border-radius:999px;background:var(--soft);color:var(--muted);font:inherit;font-size:.74rem;font-weight:700;letter-spacing:.05em;line-height:1.25;cursor:pointer}
+.apb[aria-pressed="true"]{background:var(--go);border-color:var(--go);color:var(--go-ink)}
 .tsel select{background:linear-gradient(45deg,transparent 50%,var(--muted) 50%) no-repeat calc(100% - 10px) 50%/5px 5px,linear-gradient(-45deg,transparent 50%,var(--muted) 50%) no-repeat calc(100% - 5px) 50%/5px 5px,var(--soft)}
 .slot{display:flex;flex-direction:row;align-items:center;justify-content:space-between;gap:12px;min-width:0;padding:8px 0;border-top:1px solid var(--rule)}
 .times{display:flex;flex-direction:column}
@@ -977,6 +981,12 @@ SLOT_DEF.forEach(([f,label,cls])=>{
   mk("h",[["","--"]].concat(Array.from({length:12},(_,i)=>[String(i+1),String(i+1)])),"hour");
   mk("m",[["","--"]].concat(Array.from({length:60},(_,i)=>{const v=String(i).padStart(2,"0");return [v,v]})),"minute");
   mk("ap",[["AM","AM"],["PM","PM"]],"AM or PM");
+  // AM / PM as two small stacked buttons; the hidden dropdown behind them still holds the value
+  row.lastChild.classList.add("apsel");
+  const apb=document.createElement("div");apb.className="apbox";apb.id="f-"+f+"-apb";apb.setAttribute("role","group");apb.setAttribute("aria-label",label+" AM or PM");
+  ["AM","PM"].forEach(v=>{const b=document.createElement("button");b.type="button";b.className="apb";b.dataset.v=v;b.textContent=v;b.setAttribute("aria-pressed","false");
+    b.addEventListener("click",()=>{const s=$("f-"+f+"-ap");s.dataset.user="1";if(s.value!==v){s.value=v;s.dispatchEvent(new Event("change"))}syncAp(f)});apb.appendChild(b)});
+  row.appendChild(apb);
   const rd=document.createElement("span");rd.className="tread";rd.id="f-"+f+"-rd";rd.hidden=true;rd.setAttribute("aria-live","polite");row.appendChild(rd);
   s.appendChild(row);$("slots").appendChild(s);
 });
@@ -1032,7 +1042,7 @@ function applyMode(){
     fillSel($("f-"+f+"-m"),[["","--"]].concat(dec
       ?Array.from({length:10},(_,i)=>[String(i),"."+i])
       :minuteOpts()));
-    $("f-"+f+"-ap").hidden=milOn;$("f-"+f+"-rd").hidden=!(milOn||decOn);
+    $("f-"+f+"-ap").hidden=milOn;$("f-"+f+"-apb").hidden=milOn;$("f-"+f+"-rd").hidden=!(milOn||decOn);
   });
   [1,2].forEach(n=>{
     fillSel($("tr"+n+"-h"),[["","--"]].concat(Array.from({length:13},(_,i)=>[String(i),i+"h"])));
@@ -1107,13 +1117,15 @@ function travelOf(r){
   return r.trDir==="out"?{in:0,out:a}:{in:a,out:0};
 }
 function travelTxt(r){const t=travelOf(r),p=[];if(t.in)p.push("in "+fmtDur(t.in));if(t.out)p.push("out "+fmtDur(t.out));return p.join(", ")}
+function syncAp(f){const s=$("f-"+f+"-ap"),v=s.value,has=!!$("f-"+f+"-h").value||!!s.dataset.user;$("f-"+f+"-apb").querySelectorAll(".apb").forEach(b=>b.setAttribute("aria-pressed",String(has&&b.dataset.v===v)))}
 function setSel(f,v){
   const h=$("f-"+f+"-h"),m=$("f-"+f+"-m"),ap=$("f-"+f+"-ap"),rd=$("f-"+f+"-rd");
-  if(!v){h.value="";m.value="";ap.value="AM";rd.textContent="";return}
+  delete ap.dataset.user;
+  if(!v){h.value="";m.value="";ap.value="AM";rd.textContent="";syncAp(f);return}
   const [H,M]=v.split(":").map(Number);
   if(milOn)h.value=String(H);else{ap.value=H<12?"AM":"PM";h.value=String(H%12||12)}
   const mv=decOn?String(Math.min(9,Math.round(M/6))):String(M).padStart(2,"0");if(!decOn)ensureOpt(m,mv);m.value=mv;
-  rd.textContent=fmtRd(v);
+  rd.textContent=fmtRd(v);syncAp(f);
 }
 function onSel(f,changed){
   const h=$("f-"+f+"-h"),m=$("f-"+f+"-m"),ap=$("f-"+f+"-ap");
@@ -1121,7 +1133,7 @@ function onSel(f,changed){
   if(!h.value){ if(changed==="h"&&rec[f]){m.value="";$("f-"+f+"-rd").textContent="";delete rec[f];setRec(selected,rec)} return; }
   // Picking an hour for an empty time guesses AM/PM: the first choice that comes after
   // the times already set above it; with nothing above, 6-11 is morning and 12-5 afternoon
-  if(!milOn&&changed==="h"&&!rec[f]){
+  if(!milOn&&changed==="h"&&!rec[f]&&!ap.dataset.user){
     const n=+h.value;
     let ref=null;
     for(const [sf] of SLOT_DEF){if(sf===f)break;if(rec[sf])ref=mins(rec[sf])}
@@ -1134,7 +1146,7 @@ function onSel(f,changed){
   if(milOn)H=+h.value;else{H=(+h.value)%12;if(ap.value==="PM")H+=12}
   const M=dec?(+m.value)*6:+m.value;
   rec[f]=String(H).padStart(2,"0")+":"+String(M).padStart(2,"0");
-  $("f-"+f+"-rd").textContent=fmtRd(rec[f]);
+  $("f-"+f+"-rd").textContent=fmtRd(rec[f]);syncAp(f);
   setRec(selected,rec);
 }
 $("f-job").addEventListener("change",e=>{
