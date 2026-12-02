@@ -346,6 +346,29 @@ tr.sel td:first-child{box-shadow:inset 4px 0 0 var(--hl)}
 .sign-alt .link{font-weight:700;color:var(--ink);font-size:.92rem}
 .pf-sec{margin:6px 0 -4px;padding-top:12px;border-top:1px dashed var(--rule);font-weight:800;font-size:1rem;color:var(--ink)}
 .pf-sec:first-of-type{border-top:0;padding-top:0}
+.wk-emp{font-size:.78rem;font-weight:600;color:var(--muted);margin-top:2px}
+.copyc{border-top:1px solid var(--rule);padding:14px;display:flex;flex-direction:column;gap:10px}
+.cc-h{font-weight:700;font-size:.95rem}
+.cc-days{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:4px}
+.cc-day{display:flex;flex-direction:column;align-items:center;gap:3px;padding:7px 0;border:1px solid var(--rule);border-radius:6px;background:var(--soft);font-size:.74rem;font-weight:700;color:var(--ink);cursor:pointer;min-width:0}
+.cc-day input{width:18px;height:18px;margin:0;accent-color:var(--go)}
+.cc-day small{font-size:.66rem;font-weight:500;color:var(--muted)}
+.cc-day.off{opacity:.45;cursor:default}
+.cc-pick{border:1px solid var(--rule);border-radius:6px;background:var(--soft)}
+.cc-pick summary{display:flex;justify-content:space-between;align-items:center;padding:11px 12px;font-weight:600;cursor:pointer;list-style:none}
+.cc-pick summary::-webkit-details-marker{display:none}
+.cc-pick summary::after{content:"\25BE";color:var(--muted)}
+.cc-pick[open] summary::after{content:"\25B4"}
+.cc-list{display:flex;flex-direction:column;border-top:1px solid var(--rule)}
+.cc-row{display:flex;align-items:center;gap:10px;padding:11px 12px;font-size:.92rem;cursor:pointer}
+.cc-row+.cc-row{border-top:1px solid var(--rule)}
+.cc-row input{width:18px;height:18px;margin:0;accent-color:var(--go)}
+.cc-row small{margin-left:auto;font-size:.75rem;color:var(--muted)}
+.cc-empty{margin:0;padding:11px 12px;font-size:.85rem;color:var(--muted)}
+.cc-msg{margin:0;font-size:.82rem;color:var(--muted)}
+.cc-msg:empty{display:none}
+.cc-go{appearance:none;border:0;border-radius:6px;padding:12px;background:var(--go);color:var(--go-ink);font:inherit;font-weight:700;cursor:pointer}
+.cc-go:disabled{opacity:.45;cursor:default}
 .toast{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(20px + env(safe-area-inset-bottom,0px));background:var(--ink);color:var(--bg);padding:10px 16px;border-radius:4px;font-size:.85rem;font-weight:600}
 textarea#copybox{width:100%;font-family:var(--mono);font-size:.72rem;min-height:140px;padding:10px;border:1px solid var(--rule);border-radius:4px;background:var(--soft);color:var(--ink)}
 @media (max-width:420px){td{font-size:.66rem;padding:10px 3px} .clock{font-size:2rem}}
@@ -438,7 +461,7 @@ textarea#copybox{width:100%;font-family:var(--mono);font-size:.72rem;min-height:
 
   <section class="card" aria-label="Week">
     <div class="card-head">
-      <span class="range" id="range">Week</span>
+      <div><span class="range" id="range">Week</span><div class="wk-emp" id="wkEmp"></div></div>
       <div class="nav">
         <button type="button" id="prev" aria-label="Previous week">‹</button>
         <button type="button" id="next" aria-label="Next week">›</button>
@@ -456,11 +479,16 @@ textarea#copybox{width:100%;font-family:var(--mono);font-size:.72rem;min-height:
         <div class="total" id="weekTotal">0:00</div>
         <div class="ot" id="ot" hidden></div>
       </div>
-      <button class="copy" id="copyBtn" type="button">Copy week summary</button>
+    </div>
+    <div class="copyc" id="copyC">
+      <div class="cc-h">Copy times for other crew members</div>
+      <div class="cc-days" id="ccDays" role="group" aria-label="Days to copy"></div>
+      <details class="cc-pick" id="ccPick"><summary id="ccSum">Choose crew members</summary><div class="cc-list" id="ccList"></div></details>
+      <p class="cc-msg" id="ccMsg" role="status"></p>
+      <button type="button" class="cc-go" id="ccGo" disabled>Copy times</button>
     </div>
   </section>
 
-  <textarea id="copybox" readonly hidden aria-label="Week summary"></textarea>
 
   <section class="acct" id="acct" aria-label="Account">
     <div id="acctSetup" hidden>
@@ -702,6 +730,35 @@ const lastPunch=[];     // undo stack of {k, field}
 function ls(get,k,v){try{ if(get) return localStorage.getItem(k); localStorage.setItem(k,v);}catch(e){} return null}
 try{ const ws=ls(true,"pc-weekstart"); if(ws!==null) weekStart=+ws; }catch(e){}
 try{ const c=ls(true,"pc-days"); if(c) days=JSON.parse(c)||{}; }catch(e){days={}}
+// ---------- Each crew member has their own timecard ----------
+// allDays holds every saved day for everyone. "YYYY-MM-DD" is the account's own employee's day (selfEmp)
+// or whoever that day is marked for; other people's days are saved as "YYYY-MM-DD~name".
+// days is the view of just the employee being shown (curEmp), keyed by date, so the rest of the app works per person.
+let allDays=days;days={};
+let selfEmp=ls(true,"pc-self")||"";
+let curEmp=ls(true,"pc-curemp")||"";
+function slug(n){return String(n||"").toLowerCase().replace(/[^a-z0-9]+/g,"-").replace(/^-+|-+$/g,"")||"x"}
+function sameName(a,b){return (a||"").toLowerCase()===(b||"").toLowerCase()}
+function inferSelf(){
+  if(selfEmp)return;
+  const cnt={};Object.keys(allDays).forEach(k=>{if(k.length===10){const e=allDays[k]&&allDays[k].emp;if(e)cnt[e]=(cnt[e]||0)+1}});
+  const best=Object.keys(cnt).sort((a,b)=>cnt[b]-cnt[a])[0];if(best){selfEmp=best;ls(false,"pc-self",best)}
+}
+function ownerOf(r){return (r&&r.emp)||selfEmp}
+function storeKey(date,emp){
+  emp=emp||selfEmp;
+  const base=allDays[date];
+  if(base&&sameName(ownerOf(base),emp))return date;
+  const alt=date+"~"+slug(emp);
+  if(allDays[alt])return alt;
+  if(!base&&(!emp||sameName(emp,selfEmp)))return date;
+  return alt;
+}
+function buildView(){
+  inferSelf();if(!curEmp)curEmp=selfEmp;
+  days={};Object.keys(allDays).forEach(k=>{const d=k.slice(0,10);if(storeKey(d,curEmp)===k)days[d]=allDays[k]});
+}
+buildView();
 
 function key(d){return d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0")}
 function fromKey(k){const [y,m,d]=k.split("-").map(Number);return new Date(y,m-1,d)}
@@ -765,7 +822,7 @@ function allProjects(){
 function lastProject(){return allProjects()[0]||""}
 function allEmps(){
   const seen=new Map();
-  Object.keys(days).sort().forEach(k=>{const j=days[k]&&days[k].emp;if(j){seen.delete(j.toLowerCase());seen.set(j.toLowerCase(),j)}});
+  Object.keys(allDays).sort().forEach(k=>{const j=allDays[k]&&allDays[k].emp;if(j){seen.delete(j.toLowerCase());seen.set(j.toLowerCase(),j)}});
   return Array.from(seen.values()).reverse();
 }
 function lastEmp(){return allEmps()[0]||""}
@@ -775,7 +832,7 @@ function defJobFor(n){if(!n)return "";const e=(((tcDocs.tclists||{}).emp)||[]).f
 function ALLT_HAS(r){return FIELDS.concat(CREW).some(f=>r[f])}
 function namesFor(kind){
   const seen=new Map();
-  Object.keys(days).sort().forEach(k=>{const j=days[k]&&days[k][kind];if(j){seen.delete(j.toLowerCase());seen.set(j.toLowerCase(),j)}});
+  Object.keys(allDays).sort().forEach(k=>{const j=allDays[k]&&allDays[k][kind];if(j){seen.delete(j.toLowerCase());seen.set(j.toLowerCase(),j)}});
   const out=Array.from(seen.values()).reverse();
   (((tcDocs.tclists||{})[kind])||[]).forEach(e=>{if(e.name&&!seen.has(e.name.toLowerCase())){seen.set(e.name.toLowerCase(),e.name);out.push(e.name)}});
   return out;
@@ -839,9 +896,11 @@ function setRec(k,rec){
   // A day with times keeps the project, employee and job title showing in the dropdowns
   if(k===selected&&ALLT_HAS(rec))["project","emp","job","loc"].forEach(f=>{const v=$("f-"+f).value.trim();if(!rec[f]&&v&&v.indexOf("__")!==0)rec[f]=v});
   const clean={};FIELDS.concat(CREW,"project","emp","job","loc","note","trA","trB","trDir","tr2","car","kit","cell","pd","grace","graceNo","autoL").forEach(f=>{if(rec[f])clean[f]=rec[f]});
-  if(Object.keys(clean).length){days[k]=clean}else{delete days[k]}
-  ls(false,"pc-days",JSON.stringify(days));
-  if(store){ Object.keys(clean).length?store.save(k,clean):store.remove(k); }
+  const sk=storeKey(k,curEmp);
+  if(Object.keys(clean).length&&curEmp&&!clean.emp)clean.emp=curEmp;
+  if(Object.keys(clean).length){days[k]=clean;allDays[sk]=clean}else{delete days[k];delete allDays[sk]}
+  ls(false,"pc-days",JSON.stringify(allDays));
+  if(store){ Object.keys(clean).length?store.save(sk,clean):store.remove(sk); }
   render();
   const fresh=taFor(k).find(t=>!taBefore.some(b=>b.from===t.from&&b.to===t.to));
   if(fresh)showTA(fresh);
@@ -886,7 +945,7 @@ function render(){
 
   fillPick("f-project","project",rec.project||(isToday&&!rec.in?lastProject():""));
   // New days start with the last employee used, and that person's default job title
-  const empShown=rec.emp||(isToday&&!rec.in?lastEmp():"");
+  const empShown=curEmp||selfEmp;
   fillPick("f-emp","emp",empShown);
   fillPick("f-job","job",rec.job||(isToday&&!rec.in?(defJobFor(empShown)||lastJob()):""));
 
@@ -900,6 +959,8 @@ function render(){
   updDates(rec);
   if(!$("travBlk").contains(document.activeElement))setTrav(rec);
   const tt=travelOf(rec);$("travSum").hidden=!(tt.in+tt.out);$("travLen").textContent=fmtDur(tt.in+tt.out);
+  $("wkEmp").textContent=curEmp||selfEmp||"";
+  if(typeof renderCopy==="function"&&typeof ccDaysOn!=="undefined")renderCopy();
   const tws=taFor(selected),tw=$("taWarn");
   if(tws.length){
     tw.textContent="";const bb=document.createElement("b");bb.textContent="Turnaround not met. ";tw.appendChild(bb);
@@ -1052,7 +1113,8 @@ let milOn=ls(true,"pc-mil")==="1";
 let decOn=ls(true,"pc-dec")==="1";
 function saveSettings(){
   ls(false,"pc-crew",crewOn?"1":"0");ls(false,"pc-mil",milOn?"1":"0");ls(false,"pc-dec",decOn?"1":"0");ls(false,"pc-trav",travOn?"1":"0");
-  if(store)store.save("settings",{crew:crewOn,mil:milOn,dec:decOn,trav:travOn});
+  if(selfEmp)ls(false,"pc-self",selfEmp);
+  if(store)store.save("settings",{crew:crewOn,mil:milOn,dec:decOn,trav:travOn,self:selfEmp||""});
 }
 function fmtAP(v){return v?fmt12(v).replace(/([ap])$/,s=>" "+s.toUpperCase()+"M"):""}
 // Readout beside each time: full AM/PM time in military mode; hours:minutes in regular decimal mode (AM/PM is already in its dropdown)
@@ -1231,14 +1293,19 @@ $("f-loc").addEventListener("change",e=>{
 $("f-loc").addEventListener("keydown",e=>{if(e.key==="Enter")e.target.blur()});
 $("f-emp").addEventListener("change",e=>{
   if(e.target.value==="__new"){openAdd("emp");return}
-  const v=e.target.value.trim();const cur=days[selected]||{};
-  if(v===(cur.emp||""))return;
-  if(!v&&!cur.emp)return;
-  const rec=Object.assign({},cur);if(v)rec.emp=v;else delete rec.emp;
-  if(v&&!rec.job){const dj=defJobFor(v);if(dj)rec.job=dj}
-  setRec(selected,rec);if(v)toast("Employee set to "+v);
+  const v=e.target.value.trim();
+  if(sameName(v,curEmp))return;
+  switchEmp(v);
 });
 $("f-emp").addEventListener("keydown",e=>{if(e.key==="Enter"){e.preventDefault();$("f-job").focus()}});
+function switchEmp(v){
+  saveNote();
+  // On an account whose days were never named, the first person chosen is the account's own employee
+  if(!selfEmp&&v){selfEmp=v;saveSettings()}
+  curEmp=v;ls(false,"pc-curemp",v);lastPunch.length=0;if(ccPicked)ccPicked.clear();
+  buildView();render();
+  toast(v?"Showing "+v+"'s timecard":"Showing your timecard");
+}
 let noteTimer;
 function saveNote(){
   clearTimeout(noteTimer);
@@ -1369,7 +1436,7 @@ function tcInp(id,scope,ro,label){const i=document.createElement("input");i.id=i
     A.appendChild(tr);
   });
 })();
-function curWk(){return "tc-"+key(weekDays()[0])}
+function curWk(){const e=curEmp||selfEmp;return "tc-"+key(weekDays()[0])+(e&&!sameName(e,selfEmp)?"~"+slug(e):"")}
 function fmtTC(t){
   if(!t)return "";
   let [H,M]=t.split(":").map(Number);
@@ -1640,8 +1707,23 @@ $("addForm").addEventListener("submit",e=>{
   if(setDefJob)saveEmpDefault("defaultJob",entry.name);
   else if(kind==="job"&&oldName){const ee=empEntry();if(ee&&ee.defaultJob&&ee.defaultJob.toLowerCase()===entry.name.toLowerCase())saveEmpDefault("defaultJob","")}
   // A new name carries over to every day that used the old one
-  if(renamed)Object.keys(days).forEach(k=>{const r=days[k];if(r&&r[kind]&&r[kind].toLowerCase()===oldName.toLowerCase()){days[k]=Object.assign({},r,{[kind]:entry.name});if(store)store.save(k,days[k])}});
-  if(renamed)ls(false,"pc-days",JSON.stringify(days));
+  if(renamed){
+    Object.keys(allDays).forEach(k=>{const r=allDays[k];if(r&&r[kind]&&sameName(r[kind],oldName)){
+      const nr=Object.assign({},r,{[kind]:entry.name});let nk=k;
+      if(kind==="emp"&&k.length>10)nk=k.slice(0,10)+"~"+slug(entry.name);
+      if(nk!==k){delete allDays[k];if(store)store.remove(k)}
+      allDays[nk]=nr;if(store)store.save(nk,nr)}});
+    if(kind==="emp"){
+      if(sameName(selfEmp,oldName)){selfEmp=entry.name;ls(false,"pc-self",selfEmp);saveSettings()}
+      if(sameName(curEmp,oldName)){curEmp=entry.name;ls(false,"pc-curemp",curEmp)}
+    }
+    ls(false,"pc-days",JSON.stringify(allDays));buildView();
+  }
+  if(kind==="emp"){
+    closeAdd();
+    if(!oldName||sameName(curEmp,entry.name)){curEmp=entry.name;ls(false,"pc-curemp",curEmp);buildView();render()}
+    toast(oldName?"Changes saved":"Employee saved: "+entry.name+". Showing their timecard.");return;
+  }
   const rec=Object.assign({},days[selected]||{});rec[kind]=entry.name;
   closeAdd();setRec(selected,rec);
   toast(oldName?"Changes saved":ADD_SPEC[kind].title.replace("New ","").replace(/^./,c=>c.toUpperCase())+" saved: "+entry.name);
@@ -1852,10 +1934,86 @@ $("prev").addEventListener("click",()=>{weekOffset--;render()});
 $("next").addEventListener("click",()=>{weekOffset++;render()});
 $("weekStart").value=String(weekStart);
 $("weekStart").addEventListener("change",e=>{weekStart=+e.target.value;ls(false,"pc-weekstart",String(weekStart));render()});
-$("copyBtn").addEventListener("click",()=>{
-  const txt=summary();const box=$("copybox");box.value=txt;
-  const fallback=()=>{box.hidden=false;box.focus();box.select();toast("Select and copy the text below")};
-  if(navigator.clipboard&&navigator.clipboard.writeText){navigator.clipboard.writeText(txt).then(()=>toast("Week summary copied"),fallback)}else fallback();
+// ---------- Copy times for other crew members ----------
+// Copies In / lunch / Out, crew times and travel for the checked days to the chosen crew members:
+// others on the same project whose job title is in the same dept.
+var ccDaysOn=new Set(),ccPicked=new Set(),ccArmed=null;
+var CC_FIELDS=FIELDS.concat(CREW,["trA","trB","trDir","tr2","grace","graceNo","autoL"]);
+function latestOf(emp,f){let v="",best="";Object.keys(allDays).forEach(k=>{const r=allDays[k];if(r&&r[f]&&sameName(ownerOf(r),emp)&&k.slice(0,10)>=best){best=k.slice(0,10);v=r[f]}});return v}
+function crewInfo(){
+  const me=curEmp||selfEmp;let proj="",job="";
+  weekDays().forEach(d=>{const r=days[key(d)];if(r){if(r.project)proj=r.project;if(r.job)job=r.job}});
+  proj=proj||latestOf(me,"project");job=job||latestOf(me,"job")||defJobFor(me);
+  const dept=((findEntry("job",job)||{}).dept)||"";
+  const list=[];
+  if(proj&&dept)namesFor("emp").forEach(n=>{
+    if(sameName(n,me))return;
+    const p=latestOf(n,"project"),j=latestOf(n,"job")||defJobFor(n),dp=((findEntry("job",j)||{}).dept)||"";
+    if(p&&!sameName(p,proj))return;
+    if(dp&&!sameName(dp,dept))return;
+    list.push({name:n,job:j,isNew:!p});
+  });
+  return {me,proj,dept,list};
+}
+function renderCopy(){
+  const wd=weekDays(),box=$("ccDays");box.textContent="";
+  const weekKeys=wd.map(key);[...ccDaysOn].forEach(k=>{if(!weekKeys.includes(k))ccDaysOn.delete(k)});
+  wd.forEach(d=>{
+    const k=key(d),has=ALLT_HAS(days[k]||{});if(!has)ccDaysOn.delete(k);
+    const l=document.createElement("label");l.className="cc-day"+(has?"":" off");
+    const cb=document.createElement("input");cb.type="checkbox";cb.checked=ccDaysOn.has(k);cb.disabled=!has;
+    cb.setAttribute("aria-label",DOWL[d.getDay()]+" "+MON[d.getMonth()]+" "+d.getDate()+(has?"":", no times"));
+    cb.addEventListener("change",()=>{cb.checked?ccDaysOn.add(k):ccDaysOn.delete(k);ccArmed=null;ccUpdate()});
+    const a=document.createElement("span");a.textContent=DOW[d.getDay()];
+    const b=document.createElement("small");b.textContent=(d.getMonth()+1)+"/"+d.getDate();
+    l.appendChild(cb);l.appendChild(a);l.appendChild(b);box.appendChild(l);
+  });
+  const info=crewInfo(),lst=$("ccList");lst.textContent="";
+  [...ccPicked].forEach(n=>{if(!info.list.some(x=>sameName(x.name,n)))ccPicked.delete(n)});
+  if(!info.proj||!info.dept){
+    const p=document.createElement("p");p.className="cc-empty";
+    p.textContent="To see "+(info.me?info.me+"'s":"your")+" crew, this week needs a project and a job title with a Dept (set it with the pencil next to Job title).";
+    lst.appendChild(p);
+  }else if(!info.list.length){
+    const p=document.createElement("p");p.className="cc-empty";
+    p.textContent="No other "+info.dept+" crew on "+info.proj+" yet. Add them with + Add new employee in the Employee name list.";
+    lst.appendChild(p);
+  }else info.list.forEach(x=>{
+    const l=document.createElement("label");l.className="cc-row";
+    const cb=document.createElement("input");cb.type="checkbox";cb.checked=ccPicked.has(x.name);
+    cb.addEventListener("change",()=>{cb.checked?ccPicked.add(x.name):ccPicked.delete(x.name);ccArmed=null;ccUpdate()});
+    const s=document.createElement("span");s.textContent=x.name;
+    const sm=document.createElement("small");sm.textContent=x.isNew?"new":(x.job||"");
+    l.appendChild(cb);l.appendChild(s);l.appendChild(sm);lst.appendChild(l);
+  });
+  ccUpdate();
+}
+function ccUpdate(){
+  const n=ccPicked.size;
+  $("ccSum").textContent=n?n+" crew member"+(n>1?"s":"")+" chosen":"Choose crew members";
+  $("ccGo").disabled=!(n&&ccDaysOn.size);
+  if(!ccArmed)$("ccGo").textContent="Copy times";
+}
+$("ccGo").addEventListener("click",()=>{
+  const dates=[...ccDaysOn].sort(),people=[...ccPicked];if(!dates.length||!people.length)return;
+  let clash=0;dates.forEach(d=>people.forEach(e=>{const r=allDays[storeKey(d,e)];if(r&&ALLT_HAS(r))clash++}));
+  if(clash&&!ccArmed){
+    ccArmed=setTimeout(()=>{ccArmed=null;ccUpdate()},5000);
+    $("ccGo").textContent="Replace times on "+clash+" day"+(clash>1?"s":"")+"? Tap again";return;
+  }
+  clearTimeout(ccArmed);ccArmed=null;
+  const proj=crewInfo().proj;
+  dates.forEach(d=>{const src=days[d];if(!src)return;people.forEach(e=>{
+    const sk=storeKey(d,e),tgt=Object.assign({},allDays[sk]);
+    CC_FIELDS.forEach(f=>{if(src[f]!=null&&src[f]!=="")tgt[f]=typeof src[f]==="object"?clone(src[f]):src[f];else delete tgt[f]});
+    tgt.emp=e;if(!tgt.project&&proj)tgt.project=proj;if(!tgt.job){const dj=defJobFor(e);if(dj)tgt.job=dj}
+    allDays[sk]=tgt;if(store)store.save(sk,tgt);
+  })});
+  ls(false,"pc-days",JSON.stringify(allDays));
+  const dl=dates.map(d=>DOW[fromKey(d).getDay()]).join(", ");
+  $("ccMsg").textContent="Copied "+dl+" to "+people.join(", ")+".";
+  toast("Times copied to "+people.length+" crew member"+(people.length>1?"s":""));
+  ccPicked.clear();$("ccPick").open=false;renderCopy();
 });
 
 function tick(){const d=new Date();let h=d.getHours()%12||12;$("clock").textContent=h+":"+String(d.getMinutes()).padStart(2,"0")+(d.getHours()<12?" AM":" PM")}
@@ -1956,12 +2114,13 @@ if(!configured||typeof firebase==="undefined"){
     if(job.name){emp.defaultJob=job.name;lists.job=(lists.job||[]).filter(x=>x.name&&x.name.toLowerCase()!==job.name.toLowerCase()).concat([job])}
     lists.emp=(lists.emp||[]).filter(x=>x.name&&x.name.toLowerCase()!==emp.name.toLowerCase()).concat([emp]);
     tcDocs.tclists=lists;ls(false,"pc-tc",JSON.stringify(tcDocs));
-    const tk=key(new Date());days[tk]=Object.assign({},days[tk],{emp:emp.name},job.name?{job:job.name}:{});ls(false,"pc-days",JSON.stringify(days));
+    selfEmp=emp.name;curEmp=emp.name;ls(false,"pc-self",selfEmp);ls(false,"pc-curemp",curEmp);
+    const tk=key(new Date());allDays[tk]=Object.assign({},allDays[tk],{emp:emp.name},job.name?{job:job.name}:{});ls(false,"pc-days",JSON.stringify(allDays));buildView();
     msg("");$("pf-save").disabled=true;$("pf-save").textContent="Creating your account…";
     auth.createUserWithEmailAndPassword(emp.email,pw).catch(e=>{msg(errText(e))}).finally(()=>{$("pf-save").disabled=false;$("pf-save").textContent="Create account"});
   });
   // Signing out clears this device's copy so the next person starts fresh
-  $("a-signout").addEventListener("click",()=>auth.signOut().then(()=>{days={};tcDocs={};ls(false,"pc-days","{}");ls(false,"pc-tc","{}");render()}));
+  $("a-signout").addEventListener("click",()=>auth.signOut().then(()=>{allDays={};days={};tcDocs={};selfEmp="";curEmp="";ls(false,"pc-days","{}");ls(false,"pc-tc","{}");ls(false,"pc-self","");ls(false,"pc-curemp","");render()}));
   let unsub=null;
   onlyView("signView");
   auth.onAuthStateChanged(u=>{
@@ -1974,12 +2133,12 @@ if(!configured||typeof firebase==="undefined"){
     note.textContent="Syncing…";
     unsub=col.onSnapshot({includeMetadataChanges:true},snap=>{
       note.textContent=snap.metadata.fromCache?"Offline, will sync when connected":(snap.metadata.hasPendingWrites?"Syncing…":"Synced");
-      const remote={};snap.docs.forEach(d=>{if(/^\d{4}-\d{2}-\d{2}$/.test(d.id))remote[d.id]=d.data()});
+      const remote={};snap.docs.forEach(d=>{if(/^\d{4}-\d{2}-\d{2}(~[a-z0-9-]+)?$/.test(d.id))remote[d.id]=d.data()});
       const remoteIds=new Set(snap.docs.map(d=>d.id));
       snap.docs.forEach(d=>{if(d.id.indexOf("tc")===0)tcDocs[d.id]=Object.assign({},d.data())});
       if(!store){
         // First sync on this device: send up anything entered here (including a new profile) that the account doesn't have yet
-        Object.keys(days).forEach(k=>{if(!remote[k]){const v=days[k];col.doc(k).set(v).catch(()=>{});remote[k]=v}});
+        Object.keys(allDays).forEach(k=>{if(!remote[k]){const v=allDays[k];col.doc(k).set(v).catch(()=>{});remote[k]=v}});
         Object.keys(tcDocs).forEach(k=>{if(!remoteIds.has(k))col.doc(k).set(tcDocs[k]).catch(()=>{})});
         store={save:(k,v)=>col.doc(k).set(v).catch(()=>{note.textContent="Couldn't sync, saved on this device"}),
                remove:k=>col.doc(k).delete().catch(()=>{})};
@@ -1990,13 +2149,14 @@ if(!configured||typeof firebase==="undefined"){
       if(stDoc){
         const sd=stDoc.data();let ch=false;
         if(typeof sd.crew==="boolean"&&sd.crew!==crewOn){crewOn=sd.crew;ls(false,"pc-crew",crewOn?"1":"0");applyCrew()}
+        if(typeof sd.self==="string"&&sd.self&&!sameName(sd.self,selfEmp)){selfEmp=sd.self;ls(false,"pc-self",selfEmp)}
         if(typeof sd.trav==="boolean"&&sd.trav!==travOn){travOn=sd.trav;ls(false,"pc-trav",travOn?"1":"0");applyCrew()}
         if(typeof sd.mil==="boolean"&&sd.mil!==milOn){milOn=sd.mil;ch=true}
         if(typeof sd.dec==="boolean"&&sd.dec!==decOn){decOn=sd.dec;ch=true}
         if(ch){ls(false,"pc-mil",milOn?"1":"0");ls(false,"pc-dec",decOn?"1":"0");applyMode()}
       }
-      days={};Object.keys(remote).forEach(k=>{days[k]=Object.assign({},remote[k])});
-      ls(false,"pc-days",JSON.stringify(days));
+      allDays={};Object.keys(remote).forEach(k=>{allDays[k]=Object.assign({},remote[k])});
+      ls(false,"pc-days",JSON.stringify(allDays));buildView();
       render();
     },()=>{note.textContent="Sync stopped. Sign out and back in to retry."});
   });
