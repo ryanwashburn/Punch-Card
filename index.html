@@ -25,16 +25,16 @@
 /* Layout: one narrow column like a paper time card — today's punch slip on top, the week's card below, totals stamped at the foot */
 :root{
   --bg:#e9eef2; --card:#fbfcfd; --ink:#18232e; --muted:#5e6d7a; --rule:#c9d3db;
-  --stamp:#c8361f; --stamp-ink:#ffffff; --lunch:#2f6e8f; --ok:#2e7d4f; --soft:#f1f5f8; --warn:#b45309; --go:#117aca; --go-ink:#ffffff;
+  --stamp:#c8361f; --stamp-ink:#ffffff; --lunch:#2f6e8f; --ok:#2e7d4f; --soft:#f1f5f8; --warn:#b45309; --go:#117aca; --go-ink:#ffffff; --hl:#f2b705;
   --display:"Archivo",system-ui,sans-serif; --body:"Archivo",system-ui,sans-serif;
   --mono:"Martian Mono",ui-monospace,"SFMono-Regular",Menlo,monospace;
 }
 @media (prefers-color-scheme:dark){:root:not([data-theme="light"]){
   --bg:#10161c; --card:#18212a; --ink:#e4ebf1; --muted:#93a3b1; --rule:#2c3946;
-  --stamp:#ef5a3f; --stamp-ink:#160805; --lunch:#6fb3d6; --ok:#5cc28a; --soft:#1e2933; --warn:#f0a04b; --go:#3d9be0; --go-ink:#06182a; color-scheme:dark}}
+  --stamp:#ef5a3f; --stamp-ink:#160805; --lunch:#6fb3d6; --ok:#5cc28a; --soft:#1e2933; --warn:#f0a04b; --go:#3d9be0; --go-ink:#06182a; --hl:#f5c84c; color-scheme:dark}}
 :root[data-theme="dark"]{
   --bg:#10161c; --card:#18212a; --ink:#e4ebf1; --muted:#93a3b1; --rule:#2c3946;
-  --stamp:#ef5a3f; --stamp-ink:#160805; --lunch:#6fb3d6; --ok:#5cc28a; --soft:#1e2933; --warn:#f0a04b; --go:#3d9be0; --go-ink:#06182a; color-scheme:dark}
+  --stamp:#ef5a3f; --stamp-ink:#160805; --lunch:#6fb3d6; --ok:#5cc28a; --soft:#1e2933; --warn:#f0a04b; --go:#3d9be0; --go-ink:#06182a; --hl:#f5c84c; color-scheme:dark}
 
 *{box-sizing:border-box}
 [hidden]{display:none!important}
@@ -228,8 +228,8 @@ td.bad{color:var(--warn);font-weight:700}
 th.ovh,td.ov{text-align:center}
 td.ov{color:var(--stamp);font-weight:700}
 tr.row{cursor:pointer} tr.row:hover td{background:var(--soft)}
-tr.sel td{background:color-mix(in srgb,var(--stamp) 9%,var(--card))}
-tr.sel td:first-child{box-shadow:inset 3px 0 0 var(--stamp)}
+tr.sel td,tr.row.sel:hover td{background:color-mix(in srgb,var(--hl) 28%,var(--card))}
+tr.sel td:first-child{box-shadow:inset 4px 0 0 var(--hl)}
 .dim{color:var(--rule)}
 .hrs{font-weight:700}
 .foot{display:flex;justify-content:space-between;align-items:center;padding:14px;border-top:2px solid var(--ink);gap:10px;flex-wrap:wrap}
