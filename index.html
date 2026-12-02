@@ -151,7 +151,8 @@ button:focus-visible,input:focus-visible,select:focus-visible{outline:2px solid 
 .job input{width:100%;font:inherit;font-size:1.05rem;font-weight:600;padding:11px 12px;border:1px solid var(--rule);border-radius:4px;background:var(--soft);color:var(--ink)}
 .job input::placeholder{color:var(--muted);font-weight:400}
 td.d small .jb{display:block;max-width:9.5em;overflow:hidden;text-overflow:ellipsis;color:var(--ink);opacity:.75}
-.allow{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+.allow{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}
+@media (max-width:480px){.allow{grid-template-columns:repeat(2,minmax(0,1fr))}}
 .chip{appearance:none;display:flex;align-items:center;justify-content:center;gap:7px;font:inherit;font-weight:700;font-size:.95rem;padding:11px 8px;border:1.5px solid var(--rule);border-radius:4px;background:var(--soft);color:var(--ink);cursor:pointer}
 .chip::before{content:"+";font-weight:700;color:var(--muted)}
 .chip[aria-pressed="true"]{background:var(--ok);border-color:var(--ok);color:var(--card)}
@@ -412,6 +413,7 @@ textarea#copybox{width:100%;font-family:var(--mono);font-size:.72rem;min-height:
       <button type="button" class="chip" id="al-car" aria-pressed="false">Car</button>
       <button type="button" class="chip" id="al-kit" aria-pressed="false">Kit</button>
       <button type="button" class="chip" id="al-cell" aria-pressed="false">Cell</button>
+      <button type="button" class="chip" id="al-pd" aria-pressed="false">Per diem</button>
     </div>
     <div class="notes">
       <label for="f-note">Notes</label>
@@ -645,6 +647,7 @@ textarea#copybox{width:100%;font-family:var(--mono);font-size:.72rem;min-height:
 (function(){
 const $=id=>document.getElementById(id);
 const FIELDS=["in","lo","li","out"];
+const ALLOW=["car","kit","cell","pd"],ALLOW_LABEL={car:"Car",kit:"Kit",cell:"Cell",pd:"Per diem"};
 const CREW=["cc","clo","cli","cw"];   // crew call, crew lunch out/in, camera wrap
 const DOW=["Sun","Mon","Tue","Wed","Thu","Fri","Sat"];
 const DOWL=["Sunday","Monday","Tuesday","Wednesday","Thursday","Friday","Saturday"];
@@ -781,7 +784,7 @@ function setRec(k,rec){
   const taBefore=taFor(k);
   // A day with times keeps the project, employee and job title showing in the dropdowns
   if(k===selected&&ALLT_HAS(rec))["project","emp","job","loc"].forEach(f=>{const v=$("f-"+f).value.trim();if(!rec[f]&&v&&v.indexOf("__")!==0)rec[f]=v});
-  const clean={};FIELDS.concat(CREW,"project","emp","job","loc","note","trA","trB","trDir","tr2","car","kit","cell").forEach(f=>{if(rec[f])clean[f]=rec[f]});
+  const clean={};FIELDS.concat(CREW,"project","emp","job","loc","note","trA","trB","trDir","tr2","car","kit","cell","pd").forEach(f=>{if(rec[f])clean[f]=rec[f]});
   if(Object.keys(clean).length){days[k]=clean}else{delete days[k]}
   ls(false,"pc-days",JSON.stringify(days));
   if(store){ Object.keys(clean).length?store.save(k,clean):store.remove(k); }
@@ -837,7 +840,7 @@ function render(){
   const ll=$("locList");ll.textContent="";namesFor("loc").forEach(j=>{const o=document.createElement("option");o.value=j;ll.appendChild(o)});
   const noteEl=$("f-note");
   if(document.activeElement!==noteEl) noteEl.value=rec.note||"";
-  ["car","kit","cell"].forEach(a=>$("al-"+a).setAttribute("aria-pressed",String(!!rec[a])));
+  ALLOW.forEach(a=>$("al-"+a).setAttribute("aria-pressed",String(!!rec[a])));
   if(!$("slots").contains(document.activeElement)) FIELDS.concat(CREW).forEach(f=>setSel(f,rec[f]||""));
   updDates(rec);
   if(!$("travBlk").contains(document.activeElement))setTrav(rec);
@@ -888,7 +891,7 @@ function render(){
     tr.addEventListener("click",pick);
     tr.addEventListener("keydown",e=>{if(e.key==="Enter"||e.key===" "){e.preventDefault();pick()}});
     tb.appendChild(tr);
-    const al=["car","kit","cell"].filter(x=>r[x]).map(x=>x[0].toUpperCase()+x.slice(1));
+    const al=ALLOW.filter(x=>r[x]).map(x=>ALLOW_LABEL[x]);
     if(r.note||al.length||vIn||travelTxt(r)){
       const nr=document.createElement("tr");nr.className="row nrow"+(k===selected?" sel":"")+(vIn?" ta":"");
       const td=document.createElement("td");td.colSpan=ovWeek?6:5;
@@ -904,7 +907,7 @@ function render(){
 }
 
 function summary(){
-  const wd=weekDays();let total=0;const alc={car:0,kit:0,cell:0};
+  const wd=weekDays();let total=0;const alc={car:0,kit:0,cell:0,pd:0};
   const empW=wd.map(d=>(days[key(d)]||{}).emp).filter(Boolean).pop();
   const lines=["Timecard: "+$("range").textContent+", "+wd[6].getFullYear()].concat(empW?["Employee: "+empW]:[],[""]);
   wd.forEach(dd=>{
@@ -923,12 +926,12 @@ function summary(){
     if(travelTxt(r)) lines.push("   Travel: "+travelTxt(r));
     const tv=taInto(k);
     if(tv) lines.push("   TURNAROUND NOT MET: "+(tv.rest<0?"shifts overlap":fmtDur(tv.rest)+" off")+", "+(tv.need/60)+" hrs required");
-    const al=["car","kit","cell"].filter(x=>r[x]);al.forEach(x=>alc[x]++);
-    if(al.length) lines.push("   Allowances: "+al.map(x=>x[0].toUpperCase()+x.slice(1)).join(", "));
+    const al=ALLOW.filter(x=>r[x]);al.forEach(x=>alc[x]++);
+    if(al.length) lines.push("   Allowances: "+al.map(x=>ALLOW_LABEL[x]).join(", "));
     if(r.note) lines.push("   Note: "+r.note.replace(/\s*\n\s*/g," / "));
   });
   lines.push("","Total: "+fmtDur(total)+" ("+fmtDec(total)+" hrs)");
-  if(alc.car||alc.kit||alc.cell) lines.push("Car: "+alc.car+" days | Kit: "+alc.kit+" days | Cell: "+alc.cell+" days");
+  if(ALLOW.some(a=>alc[a])) lines.push(ALLOW.map(a=>ALLOW_LABEL[a]+": "+alc[a]+" days").join(" | "));
   return lines.join("\n");
 }
 
@@ -1202,7 +1205,7 @@ $("calToday").addEventListener("click",()=>goToDate(key(new Date())));
 $("calPrev").addEventListener("click",()=>{calMonth=new Date(calMonth.getFullYear(),calMonth.getMonth()-1,1);drawCal()});
 $("calNext").addEventListener("click",()=>{calMonth=new Date(calMonth.getFullYear(),calMonth.getMonth()+1,1);drawCal()});
 document.addEventListener("keydown",e=>{if(e.key==="Escape"&&!$("calPop").hidden){closeCal();$("calBtn").focus()}});
-["car","kit","cell"].forEach(a=>$("al-"+a).addEventListener("click",()=>{
+ALLOW.forEach(a=>$("al-"+a).addEventListener("click",()=>{
   const rec=Object.assign({},days[selected]||{});
   if(rec[a])delete rec[a];else rec[a]=true;
   setRec(selected,rec);
@@ -1293,7 +1296,7 @@ function fmtTC(t){
 function hrsTxt(m){if(!m)return "";const h=m/60;return decOn?h.toFixed(1):String(+h.toFixed(2))}
 function fillTC(){
   const wd=weekDays(),wk=curWk(),ov=(tcDocs[wk]&&tcDocs[wk].cells)||{},hdr=tcDocs.tchdr||{};
-  const comp={};let proj="",job="",emp="",loc="";const notes=[];const alc={car:0,kit:0,cell:0};
+  const comp={};let proj="",job="",emp="",loc="";const notes=[];const alc={car:0,kit:0,cell:0,pd:0};
   wd.forEach((d,i)=>{
     const k=key(d),r=days[k]||{},p="g"+i+"-";
     // Only what you entered goes on the card: no default State, and dates only on days with times
@@ -1309,7 +1312,7 @@ function fillTC(){
       const w=worked(r,k)+tr.in+(r.out?tr.out:0);comp[p+"total"]=hrsTxt(w);
     }
     if(r.project)proj=r.project;if(r.job)job=r.job;if(r.emp)emp=r.emp;if(r.loc)loc=r.loc;
-    ["car","kit","cell"].forEach(a=>{if(r[a])alc[a]++});
+    ALLOW.forEach(a=>{if(r[a])alc[a]++});
     const lab=DOW[d.getDay()]+" "+(d.getMonth()+1)+"/"+d.getDate();
     const crew=[];if(r.cc)crew.push("crew call "+fmtTC(r.cc));if(r.clo||r.cli)crew.push("crew lunch "+fmtTC(r.clo)+"-"+fmtTC(r.cli));if(r.cw)crew.push("camera wrap "+fmtTC(r.cw));
     const bits=[];if(crew.length)bits.push(crew.join(", "));if(r.in){const tr=travelOf(r);
@@ -1331,6 +1334,7 @@ function fillTC(){
   // Allowances: just the days you marked, no dollar amounts
   const dayTxt=(lab,n)=>n?lab+": "+n+" day"+(n>1?"s":""):"";
   comp["a1-1"]=dayTxt("Kit",alc.kit);comp["a1-3"]=dayTxt("Car",alc.car);comp["a3-3"]=dayTxt("Cell",alc.cell);
+  comp["pd-days"]=alc.pd?String(alc.pd):"";
   document.querySelectorAll("#sheet [data-scope]").forEach(inp=>{
     if(document.activeElement===inp)return;
     if(inp.dataset.scope==="hdr"){const f=inp.id.slice(2);inp.value=(hdr[f]!=null&&hdr[f]!=="")?hdr[f]:(comp[inp.id]||"")}
