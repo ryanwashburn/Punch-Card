@@ -200,6 +200,8 @@ tr.nrow td{border-top:0;padding-top:0;font-family:var(--body);font-size:.8rem;co
 .slot.l label{color:var(--lunch)}
 .slot input{width:100%;min-width:0;font-family:var(--mono);font-size:.8rem;padding:8px 4px;border:1px solid var(--rule);border-radius:4px;background:var(--soft);color:var(--ink)}
 .sum{display:flex;justify-content:space-between;gap:10px;border-top:1px dashed var(--rule);padding-top:12px;font-size:.88rem;flex-wrap:wrap}
+.mpsum{order:3;flex-basis:100%;display:flex;justify-content:space-between;gap:10px}
+.mpsum.has b{color:var(--warn)}
 .sum b{font-family:var(--mono);font-weight:700}
 
 .card{background:var(--card);border:1px solid var(--rule);border-radius:6px;overflow:hidden}
@@ -412,6 +414,7 @@ textarea#copybox{width:100%;font-family:var(--mono);font-size:.72rem;min-height:
     <div class="sum">
       <span>Lunch <b id="lunchLen">0:00</b></span>
       <span id="travSum" hidden>Travel <b id="travLen">0:00</b></span>
+      <span class="mpsum" id="mpSum">Meal penalties L/D <b id="mpLen">0 / 0</b></span>
       <span>Worked <b id="dayTotal">0:00</b></span>
     </div>
     <div class="allow" role="group" aria-label="Allowances for this day">
@@ -712,6 +715,19 @@ function worked(rec,k){
   if(rec.lo){const le=rec.li?a.li:(rec.out?null:(live&&now>=a.lo?now:null)); if(le!=null) total-=Math.max(0,le-a.lo);}
   return Math.max(0,total);
 }
+// Meal penalties: one for every started half hour past 6:00
+//  Lunch (L): In to Lunch out (no lunch taken: In to Out, or to now for today's open shift)
+//  Dinner (D): Lunch in to Out (or to now for today's open shift)
+function mealPen(rec,k){
+  if(!rec||!rec.in)return {l:0,d:0};
+  const a=absTimes(rec),live=k===key(new Date()),now=mins(nowHM());
+  const over=e=>e>360?Math.ceil((e-360)/30):0;
+  const end=rec.out?a.out:(live&&now>=a.in?now:null);
+  let l=0,d=0;
+  if(rec.lo)l=over(a.lo-a.in);else if(end!=null)l=over(end-a.in);
+  if(rec.li){const de=rec.out?a.out:(live&&now>=a.li?now:null);if(de!=null)d=over(de-a.li)}
+  return {l,d};
+}
 function lunchMins(rec,k){
   if(!rec||!rec.lo) return 0;
   const a=absTimes(rec);
@@ -873,6 +889,7 @@ function render(){
   }else tw.hidden=true;
   $("lunchLen").textContent=fmtDur(lunchMins(rec,selected));
   $("dayTotal").textContent=fmtDur(worked(rec,selected));
+  const mp=mealPen(rec,selected);$("mpLen").textContent=mp.l+" / "+mp.d;$("mpSum").classList.toggle("has",mp.l+mp.d>0);
 
   const wd=weekDays();
   const a=wd[0],b=wd[6];
