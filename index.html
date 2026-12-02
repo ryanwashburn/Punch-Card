@@ -990,7 +990,12 @@ function saveSettings(){
 function fmtAP(v){return v?fmt12(v).replace(/([ap])$/,s=>" "+s.toUpperCase()+"M"):""}
 // Readout beside each time: full AM/PM time in military mode; hours:minutes in regular decimal mode (AM/PM is already in its dropdown)
 function fmtRd(v){return v?(milOn?fmtAP(v):fmt12(v).slice(0,-1)):""}
-function fillSel(sel,opts){sel.textContent="";opts.forEach(([v,t])=>{const o=document.createElement("option");o.value=v;o.textContent=t;sel.appendChild(o)})}
+function fillSel(sel,opts){sel.textContent="";opts.forEach(([v,t,dis])=>{const o=document.createElement("option");o.value=v;o.textContent=t;if(dis)o.disabled=true;sel.appendChild(o)})}
+// Minutes: the quarter hours first, then every minute
+function minuteOpts(){
+  const mm=i=>{const v=String(i).padStart(2,"0");return [v,v]};
+  return [0,15,30,45].map(mm).concat([["__sep","\u2500\u2500\u2500\u2500",true]],Array.from({length:59},(_,i)=>mm(i+1)).filter(o=>!["15","30","45"].includes(o[0])));
+}
 function applyMode(){
   const dec=decOn;
   $("slots").classList.toggle("rd4",decOn&&!milOn);
@@ -1000,14 +1005,14 @@ function applyMode(){
       :Array.from({length:12},(_,i)=>[String(i+1),String(i+1)])));
     fillSel($("f-"+f+"-m"),[["","--"]].concat(dec
       ?Array.from({length:10},(_,i)=>[String(i),"."+i])
-      :Array.from({length:60},(_,i)=>{const v=String(i).padStart(2,"0");return [v,v]})));
+      :minuteOpts()));
     $("f-"+f+"-ap").hidden=milOn;$("f-"+f+"-rd").hidden=!(milOn||decOn);
   });
   [1,2].forEach(n=>{
     fillSel($("tr"+n+"-h"),[["","--"]].concat(Array.from({length:13},(_,i)=>[String(i),i+"h"])));
     fillSel($("tr"+n+"-m"),[["","--"]].concat(decOn
       ?Array.from({length:10},(_,i)=>[String(i),"."+i])
-      :Array.from({length:60},(_,i)=>{const v=String(i).padStart(2,"0");return [v,v]})));
+      :minuteOpts()));
   });
   setTrav(days[selected]||{});
   $("milToggle").setAttribute("aria-checked",String(milOn));
