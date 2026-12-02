@@ -1191,9 +1191,9 @@ function onSel(f,changed){
   setRec(selected,rec);
   if(other)setSel(other,(days[selected]||{})[other]||"");
 }
-// Lunch pairs: entering one end of a lunch fills the other 30 minutes away, if it's empty.
+// Your lunch (not crew lunch): entering one end fills the other 30 minutes away, if it's empty.
 // An auto-filled end follows later changes until it's set by hand.
-const LUNCH_PAIR={lo:["li",30],li:["lo",-30],clo:["cli",30],cli:["clo",-30]};
+const LUNCH_PAIR={lo:["li",30],li:["lo",-30]};
 function addMin(t,d){let m=(mins(t)+d)%1440;if(m<0)m+=1440;return String(Math.floor(m/60)).padStart(2,"0")+":"+String(m%60).padStart(2,"0")}
 function autoLunch(rec,f){
   const auto=Object.assign({},rec.autoL);delete auto[f];   // this end was just set by hand
