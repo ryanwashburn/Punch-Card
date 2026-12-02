@@ -227,6 +227,10 @@ td.bad{color:var(--warn);font-weight:700}
 .modal-box h2{margin:0;font-size:1.25rem;font-weight:800;color:var(--warn)}
 .modal-box p{margin:0;line-height:1.5}
 .modal-box button{appearance:none;border:0;background:var(--ink);color:var(--bg);font:inherit;font-weight:700;padding:12px;border-radius:4px;cursor:pointer}
+.grace-box{border-top-color:var(--go)}
+.grace-box h2{color:var(--ink)}
+.modal-box button.g-yes{background:var(--go);color:var(--go-ink);font-size:1.05rem;padding:14px}
+.modal-box button.g-no{background:transparent;color:var(--ink);border:1.5px solid var(--rule);font-size:1.05rem;padding:13px}
 th.ovh,td.ov{text-align:center}
 td.ov{color:var(--stamp);font-weight:700}
 tr.row{cursor:pointer} tr.row:hover td{background:var(--soft)}
@@ -658,6 +662,14 @@ textarea#copybox{width:100%;font-family:var(--mono);font-size:.72rem;min-height:
   </form>
 </section>
 
+<div class="modal" id="graceModal" hidden role="alertdialog" aria-modal="true" aria-labelledby="graceTitle" aria-describedby="graceBody">
+  <div class="modal-box grace-box">
+    <h2 id="graceTitle">Was grace requested?</h2>
+    <p id="graceBody"></p>
+    <button type="button" id="graceYes" class="g-yes">YES</button>
+    <button type="button" id="graceNo" class="g-no">NO</button>
+  </div>
+</div>
 <div class="modal" id="taModal" hidden role="alertdialog" aria-modal="true" aria-labelledby="taTitle" aria-describedby="taBody">
   <div class="modal-box">
     <h2 id="taTitle">Turnaround not met</h2>
@@ -724,7 +736,7 @@ function mealPen(rec,k){
   const over=e=>e>360?Math.ceil((e-360)/30):0;
   const end=rec.out?a.out:(live&&now>=a.in?now:null);
   let l=0,d=0;
-  if(rec.lo)l=over(a.lo-a.in);else if(end!=null)l=over(end-a.in);
+  if(rec.lo){const e=a.lo-a.in;l=(rec.grace&&e<375)?0:over(e)}else if(end!=null)l=over(end-a.in);
   if(rec.li){const de=rec.out?a.out:(live&&now>=a.li?now:null);if(de!=null)d=over(de-a.li)}
   return {l,d};
 }
@@ -819,15 +831,19 @@ function taText(t){
 function showTA(t){$("taBody").textContent=taText(t);$("taModal").hidden=false;$("taOk").focus()}
 function setRec(k,rec){
   const taBefore=taFor(k);
+  const gBefore=graceWin(days[k]||{});
+  if(rec.grace&&!graceWin(rec)){rec=Object.assign({},rec);delete rec.grace}
   // A day with times keeps the project, employee and job title showing in the dropdowns
   if(k===selected&&ALLT_HAS(rec))["project","emp","job","loc"].forEach(f=>{const v=$("f-"+f).value.trim();if(!rec[f]&&v&&v.indexOf("__")!==0)rec[f]=v});
-  const clean={};FIELDS.concat(CREW,"project","emp","job","loc","note","trA","trB","trDir","tr2","car","kit","cell","pd").forEach(f=>{if(rec[f])clean[f]=rec[f]});
+  const clean={};FIELDS.concat(CREW,"project","emp","job","loc","note","trA","trB","trDir","tr2","car","kit","cell","pd","grace").forEach(f=>{if(rec[f])clean[f]=rec[f]});
   if(Object.keys(clean).length){days[k]=clean}else{delete days[k]}
   ls(false,"pc-days",JSON.stringify(days));
   if(store){ Object.keys(clean).length?store.save(k,clean):store.remove(k); }
   render();
   const fresh=taFor(k).find(t=>!taBefore.some(b=>b.from===t.from&&b.to===t.to));
   if(fresh)showTA(fresh);
+  // Lunch out just landed between 6:00 and 6:15 after In: ask whether grace was called
+  if(graceWin(clean)&&!gBefore&&!clean.grace){if(fresh)pendingGrace=k;else showGrace(k)}
 }
 
 function punch(field){
@@ -889,7 +905,7 @@ function render(){
   }else tw.hidden=true;
   $("lunchLen").textContent=fmtDur(lunchMins(rec,selected));
   $("dayTotal").textContent=fmtDur(worked(rec,selected));
-  const mp=mealPen(rec,selected);$("mpLen").textContent=mp.l+" / "+mp.d;$("mpSum").classList.toggle("has",mp.l+mp.d>0);
+  const mp=mealPen(rec,selected);$("mpLen").textContent=mp.l+" / "+mp.d+(rec.grace?" (grace)":"");$("mpSum").classList.toggle("has",mp.l+mp.d>0);
 
   const wd=weekDays();
   const a=wd[0],b=wd[6];
@@ -962,6 +978,7 @@ function summary(){
       lines.push("   Crew: "+parts.join(" | "));
     }
     if(travelTxt(r)) lines.push("   Travel: "+travelTxt(r));
+    if(r.grace) lines.push("   Grace called for lunch");
     const tv=taInto(k);
     if(tv) lines.push("   TURNAROUND NOT MET: "+(tv.rest<0?"shifts overlap":fmtDur(tv.rest)+" off")+", "+(tv.need/60)+" hrs required");
     const al=ALLOW.filter(x=>r[x]);al.forEach(x=>alc[x]++);
@@ -1364,6 +1381,7 @@ function fillTC(){
     const bits=[];if(crew.length)bits.push(crew.join(", "));if(r.in){const tr=travelOf(r);
       if(tr.in)bits.push(fmtDur(tr.in)+" travel added before call (In "+fmtTC(r.in)+", call shown as "+comp["g"+i+"-call"]+")");
       if(tr.out&&r.out)bits.push(fmtDur(tr.out)+" travel added after wrap (Out "+fmtTC(r.out)+", wrap shown as "+comp["g"+i+"-wrap"]+")");}
+    if(r.grace)bits.push("grace called");
     if(r.note)bits.push(r.note.replace(/\s*\n\s*/g," / "));
     const tv=taInto(k);if(tv)bits.push("turnaround not met ("+fmtDur(Math.max(0,tv.rest))+" off)");
     if(bits.length)notes.push(lab+": "+bits.join("; "));
@@ -1777,7 +1795,21 @@ $("carForm").addEventListener("submit",e=>{
   updXBoxes();showView("addView");toast("Car saved"+(def?" and set as "+curEmpName()+"'s default":""));
 });
 
-$("taOk").addEventListener("click",()=>{$("taModal").hidden=true});
+$("taOk").addEventListener("click",()=>{$("taModal").hidden=true;if(pendingGrace){const g=pendingGrace;pendingGrace=null;showGrace(g)}});
+// ---------- Grace: lunch out more than 6:00 but less than 6:15 after In ----------
+let graceKey=null,pendingGrace=null;
+function graceWin(r){if(!r||!r.in||!r.lo)return false;const a=absTimes(r),e=a.lo-a.in;return e>360&&e<375}
+function showGrace(k){
+  const r=days[k]||{},a=absTimes(r),d=fromKey(k);graceKey=k;
+  $("graceBody").textContent="Lunch out on "+DOWL[d.getDay()]+", "+MON[d.getMonth()]+" "+d.getDate()+" was "+fmtDur(a.lo-a.in)+" after In. If grace was called, no lunch penalty is counted.";
+  $("graceModal").hidden=false;$("graceYes").focus();
+}
+$("graceYes").addEventListener("click",()=>{
+  $("graceModal").hidden=true;const k=graceKey;graceKey=null;if(!k)return;
+  const rec=Object.assign({},days[k]||{});rec.grace=true;setRec(k,rec);
+  toast("Grace noted. No lunch penalty for this day.");
+});
+$("graceNo").addEventListener("click",()=>{$("graceModal").hidden=true;graceKey=null});
 document.addEventListener("keydown",e=>{if(e.key==="Escape"&&!$("taModal").hidden)$("taModal").hidden=true});
 $("prev").addEventListener("click",()=>{weekOffset--;render()});
 $("next").addEventListener("click",()=>{weekOffset++;render()});
