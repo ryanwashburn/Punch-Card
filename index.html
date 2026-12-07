@@ -203,7 +203,8 @@ tr.nrow td{border-top:0;padding-top:0;font-family:var(--body);font-size:.8rem;co
 .mpsum{order:3;flex-basis:100%;display:flex;justify-content:space-between;gap:10px}
 .mpsum.has b{color:var(--warn)}
 .mpsum{align-items:center}
-.gchk{margin-left:auto;display:inline-flex;align-items:center;gap:6px;font-size:.85rem;font-weight:600;color:var(--ink);cursor:pointer}
+.mpsum .mplab{margin-right:auto}
+.gchk{display:inline-flex;align-items:center;gap:6px;font-size:.85rem;font-weight:600;color:var(--ink);cursor:pointer}
 .gchk input{width:18px;height:18px;margin:0;accent-color:var(--go)}
 .sum b{font-family:var(--mono);font-weight:700}
 
@@ -468,7 +469,7 @@ textarea#copybox{width:100%;font-family:var(--mono);font-size:.72rem;min-height:
     <div class="sum">
       <span>Lunch <b id="lunchLen">0:00</b></span>
       <span id="travSum" hidden>Travel <b id="travLen">0:00</b></span>
-      <span class="mpsum" id="mpSum"><span>Meal penalties L/D</span><label class="gchk"><input type="checkbox" id="graceChk">Grace</label><b id="mpLen">0 / 0</b></span>
+      <span class="mpsum" id="mpSum"><label class="gchk"><input type="checkbox" id="graceChk">Grace</label><span class="mplab">Meal penalties L/D</span><b id="mpLen">0 / 0</b></span>
       <span>Worked <b id="dayTotal">0:00</b></span>
     </div>
     <div class="allow" role="group" aria-label="Allowances for this day">
