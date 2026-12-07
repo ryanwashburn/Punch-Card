@@ -541,6 +541,7 @@ textarea#copybox{width:100%;font-family:var(--mono);font-size:.72rem;min-height:
       <button type="button" class="tc-btn" id="tcFit">Fit to screen</button>
       <button type="button" class="tc-btn" id="tcReset">Refill from punches</button>
       <label class="tc-btn tc-chk" id="tcSignLab"><input type="checkbox" id="tcSign">Sign with saved signature</label>
+      <button type="button" class="tc-btn" id="tcPdf">Export to PDF</button>
       <button type="button" class="tc-btn tc-send" id="tcSend">Send time card</button>
     </div>
   </div>
@@ -1573,7 +1574,7 @@ function weekMeta(){
     weKey:we.getFullYear()+"-"+String(we.getMonth()+1).padStart(2,"0")+"-"+String(we.getDate()).padStart(2,"0")};
 }
 function sndStatus(t,err){const s=$("snd-status");s.textContent=t;s.className="snd-status"+(err?" err":"")}
-function resetSendBtn(){sendPdf=null;$("snd-go").textContent="Prepare PDF"}
+function resetSendBtn(){sendPdf=null;$("snd-go").textContent="Prepare PDF";resetPdfBtn()}
 function loadScript(src){return new Promise((ok,bad)=>{if(document.querySelector('script[src="'+src+'"]'))return ok();const s=document.createElement("script");s.src=src;s.onload=ok;s.onerror=()=>bad(new Error("load"));document.head.appendChild(s)})}
 async function makeTimecardPdf(fileName){
   await loadScript("https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js");
@@ -1641,13 +1642,38 @@ $("sendPanel").addEventListener("submit",async e=>{
   openMail(mailtoLink(to,sub,msg));
   sndStatus("The PDF was downloaded as "+sendPdf.name+". Attach it to the email that just opened.");
 });
+// ---------- Export to PDF: save a copy for your own records ----------
+// iPhone/iPad: build the PDF, then a second tap opens the share sheet (Save to Files, Drive, Print…),
+// because sharing must start from a fresh tap. Android and computers: the PDF downloads straight away.
+var savePdf=null;
+const IS_IOS=/iPad|iPhone|iPod/.test(navigator.userAgent)||(navigator.platform==="MacIntel"&&navigator.maxTouchPoints>1);
+function resetPdfBtn(){savePdf=null;const b=$("tcPdf");if(b)b.textContent="Export to PDF"}
+function pdfName(){const m=weekMeta();return ("Timecard-"+(m.emp||$("h-name").value.trim()||"week")+"-"+m.weKey).replace(/[^A-Za-z0-9-]+/g,"-")+".pdf"}
+function downloadFile(f){const url=URL.createObjectURL(f);const a=document.createElement("a");a.href=url;a.download=f.name;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),60000)}
+$("tcPdf").addEventListener("click",async()=>{
+  const btn=$("tcPdf");
+  if(savePdf){
+    try{await navigator.share({files:[savePdf],title:savePdf.name});toast("Time card PDF saved")}
+    catch(err){if(!(err&&err.name==="AbortError")){downloadFile(savePdf);toast("PDF downloaded as "+savePdf.name)}}
+    return;
+  }
+  btn.disabled=true;btn.textContent="Preparing PDF…";
+  try{
+    const f=await makeTimecardPdf(pdfName());
+    if(IS_IOS&&navigator.canShare&&navigator.canShare({files:[f]})){savePdf=f;btn.textContent="Save PDF";toast("PDF ready. Tap Save PDF, then Save to Files.")}
+    else{downloadFile(f);btn.textContent="Export to PDF";toast("PDF downloaded as "+f.name)}
+  }catch(err){btn.textContent="Export to PDF";toast("Couldn't make the PDF. Check your connection and try again.")}
+  finally{btn.disabled=false}
+});
+$("sheet").addEventListener("input",()=>{if(savePdf)resetPdfBtn()});
+
 $("snd-text").addEventListener("click",()=>{
   const to=validTo();if(!to)return;
   openMail(mailtoLink(to,$("snd-sub").value.trim(),$("snd-msg").value.replace(/ is attached\./," is below.")+"\n\n"+summary()));
   sndStatus("Opening your email app with the week summary in the message.");
 });
 
-$("exportBtn").addEventListener("click",()=>{saveNote();fillTC();$("pcView").hidden=true;$("tcView").hidden=false;applyFit();window.scrollTo(0,0)});
+$("exportBtn").addEventListener("click",()=>{saveNote();fillTC();resetPdfBtn();$("pcView").hidden=true;$("tcView").hidden=false;applyFit();window.scrollTo(0,0)});
 $("tcBack").addEventListener("click",()=>{$("tcView").hidden=true;$("pcView").hidden=false;render();window.scrollTo(0,0)});
 
 // ---------- New project / employee / job title page ----------
