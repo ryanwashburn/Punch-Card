@@ -334,6 +334,9 @@ tr.sel td:first-child{box-shadow:inset 4px 0 0 var(--hl)}
 .sigs label{white-space:nowrap;padding-bottom:3px}
 .sigs b{font-size:18px;font-weight:400}
 .sigs input{border-bottom:1.5px solid #111;flex:1;font-size:15px}
+.sigs .sigwrap{position:relative;flex:1;display:flex}
+.sigs .sigwrap input{width:100%}
+.sigimg{position:absolute;left:8px;bottom:3px;height:52px;max-width:320px;object-fit:contain;object-position:left bottom;pointer-events:none}
 .acct{background:var(--card);border:1px solid var(--rule);border-radius:6px;padding:14px 16px;display:flex;flex-direction:column;gap:8px}
 .acct h2{margin:0;font-size:1rem;font-weight:700}
 .acct p{margin:0;color:var(--muted);font-size:.88rem}
@@ -369,6 +372,27 @@ tr.sel td:first-child{box-shadow:inset 4px 0 0 var(--hl)}
 .cc-msg:empty{display:none}
 .cc-go{appearance:none;border:0;border-radius:6px;padding:12px;background:var(--go);color:var(--go-ink);font:inherit;font-weight:700;cursor:pointer}
 .cc-go:disabled{opacity:.45;cursor:default}
+.sigprev{min-height:0}
+.sigprev img{display:block;max-width:100%;height:70px;object-fit:contain;object-position:left center;background:#fff;border:1px solid var(--rule);border-radius:6px;padding:6px}
+.sigprev .none{font-size:.85rem;color:var(--muted)}
+.sigbtn{appearance:none;border:1.5px solid var(--ink);background:transparent;color:var(--ink);font:inherit;font-weight:700;font-size:.92rem;padding:10px 16px;border-radius:4px;cursor:pointer}
+.sigmodal{padding:0;place-items:stretch}
+.sigstage{position:fixed;top:0;left:0;background:var(--card);color:var(--ink);display:flex;flex-direction:column;gap:10px;box-sizing:border-box;
+  padding:max(14px,env(safe-area-inset-top,0px)) max(16px,env(safe-area-inset-right,0px)) max(14px,env(safe-area-inset-bottom,0px)) max(16px,env(safe-area-inset-left,0px))}
+.sigstage.rot{transform-origin:top left;transform:rotate(90deg) translateY(-100%)}
+.sighead{display:flex;align-items:baseline;justify-content:space-between;gap:12px;flex-wrap:wrap}
+.sighead h2{margin:0;font-family:var(--display);font-weight:800;font-size:1.3rem}
+.sigpad{position:relative;flex:1;min-height:0;background:#fff;border:1px solid var(--rule);border-radius:8px;touch-action:none;overflow:hidden}
+.sigpad canvas{position:absolute;inset:0;width:100%;height:100%;touch-action:none;cursor:crosshair}
+.sigline{position:absolute;left:5%;right:5%;top:72%;border-bottom:1.5px solid #8a96a3;pointer-events:none}
+.sigline span{position:absolute;left:0;bottom:4px;font-size:1.3rem;color:#8a96a3}
+.sigbtns{display:flex;align-items:center;gap:10px}
+.sigmsg{flex:1;font-size:.85rem;color:var(--stamp)}
+.sig-cancel{appearance:none;border:1.5px solid var(--rule);background:transparent;color:var(--ink);font:inherit;font-weight:700;padding:11px 18px;border-radius:6px;cursor:pointer}
+.sig-save{appearance:none;border:0;background:var(--go);color:var(--go-ink);font:inherit;font-weight:700;padding:12px 20px;border-radius:6px;cursor:pointer}
+.tc-chk{display:inline-flex;align-items:center;gap:8px;cursor:pointer}
+.tc-chk input{width:18px;height:18px;margin:0;accent-color:var(--go)}
+.tc-chk.off{opacity:.5;cursor:default}
 .toast{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(20px + env(safe-area-inset-bottom,0px));background:var(--ink);color:var(--bg);padding:10px 16px;border-radius:4px;font-size:.85rem;font-weight:600}
 textarea#copybox{width:100%;font-family:var(--mono);font-size:.72rem;min-height:140px;padding:10px;border:1px solid var(--rule);border-radius:4px;background:var(--soft);color:var(--ink)}
 @media (max-width:420px){td{font-size:.66rem;padding:10px 3px} .clock{font-size:2rem}}
@@ -516,6 +540,7 @@ textarea#copybox{width:100%;font-family:var(--mono);font-size:.72rem;min-height:
     <div class="tc-bar-r">
       <button type="button" class="tc-btn" id="tcFit">Fit to screen</button>
       <button type="button" class="tc-btn" id="tcReset">Refill from punches</button>
+      <label class="tc-btn tc-chk" id="tcSignLab"><input type="checkbox" id="tcSign">Sign with saved signature</label>
       <button type="button" class="tc-btn tc-send" id="tcSend">Send time card</button>
     </div>
   </div>
@@ -561,7 +586,7 @@ textarea#copybox{width:100%;font-family:var(--mono);font-size:.72rem;min-height:
       <table class="allow-t" id="tcAllow"></table>
       <p class="cert">IN SIGNING BELOW, THE EMPLOYEE/LOAN-OUT AND SUPERVISOR/PRODUCTION APPROVER EACH CERTIFY THAT THE INFORMATION PROVIDED IS CORRECT AND COMPLETE.</p>
       <div class="sigs">
-        <div><label for="h-sig">EMPLOYEE/LOAN-OUT SIGNATURE</label><b>X</b><input id="h-sig" data-scope="week" autocomplete="off"></div>
+        <div><label for="h-sig">EMPLOYEE/LOAN-OUT SIGNATURE</label><b>X</b><span class="sigwrap"><input id="h-sig" data-scope="week" autocomplete="off"><img id="sigImg" class="sigimg" alt="Employee signature" hidden></span></div>
         <div><label for="h-appr">APPROVED</label><b>X</b><input id="h-appr" data-scope="week" autocomplete="off"></div>
       </div>
     </div>
@@ -693,6 +718,18 @@ textarea#copybox{width:100%;font-family:var(--mono);font-size:.72rem;min-height:
   </form>
 </section>
 
+<div class="modal sigmodal" id="sigModal" hidden role="dialog" aria-modal="true" aria-labelledby="sigTitle">
+  <div class="sigstage" id="sigStage">
+    <div class="sighead"><h2 id="sigTitle">Sign here</h2><span class="hint" id="sigHint">Use your finger or a stylus</span></div>
+    <div class="sigpad" id="sigPad"><canvas id="sigCanvas" aria-label="Signature drawing area"></canvas><div class="sigline" aria-hidden="true"><span>X</span></div></div>
+    <div class="sigbtns">
+      <button type="button" class="link" id="sigClear">Clear</button>
+      <span class="sigmsg" id="sigMsg" role="status"></span>
+      <button type="button" class="sig-cancel" id="sigCancel">Cancel</button>
+      <button type="button" class="sig-save" id="sigSave">Save signature</button>
+    </div>
+  </div>
+</div>
 <div class="modal" id="graceModal" hidden role="alertdialog" aria-modal="true" aria-labelledby="graceTitle" aria-describedby="graceBody">
   <div class="modal-box grace-box">
     <h2 id="graceTitle">Was grace requested?</h2>
@@ -1493,6 +1530,7 @@ function fillTC(){
     else inp.value=(inp.id in ov)?ov[inp.id]:(comp[inp.id]||"");
   });
   recalcTC();
+  applySig();
   $("tcHint").textContent="Week ending "+comp["h-weekend"]+", filled in with only what you entered, plus each day's total hours. Tap any box to type in it; your changes are saved.";
 }
 // The time card does no pay math: 1X / 1.5X / 2X, rates, totals and Total Amount are yours to fill in
@@ -1617,7 +1655,7 @@ const ADD_SPEC={
   project:{title:"New project",sub:"Saved projects appear in the Project name list. Production company and account # fill in the time card. Phone numbers, payroll email and the paperwork PA are kept for your records.",
     fields:[["name","Project name","",true],["multiadmin","Dept timecard admin for multiple users","",false,"check"],["prodco","Production company"],["acct","Account #"],["prodphone","Production phone #","",false,"tel"],["payphone","Payroll phone #","",false,"tel"],["payemail","Payroll email","",false,"email"],["papa","Paperwork PA contact","Name, phone or email"]]},
   emp:{title:"New employee",sub:"Saved names appear in the Employee name list. Phone and email are kept for your records. The other details fill in the time card's Name, Loan-out, Federal I.D. and Social Security boxes.",
-    fields:[["name","Employee name","",true],["phone","Phone number","",false,"tel"],["email","Email","",false,"email"],["loanout","Loan-out","Company name, if paid through a loan-out"],["fedid","Federal I.D. #","For loan-outs"],["ssn4","Last 4 of Social Security #","Only the last 4 digits, as on the paper card",false,"numeric",4]]},
+    fields:[["name","Employee name","",true],["phone","Phone number","",false,"tel"],["email","Email","",false,"email"],["loanout","Loan-out","Company name, if paid through a loan-out"],["fedid","Federal I.D. #","For loan-outs"],["ssn4","Last 4 of Social Security #","Only the last 4 digits, as on the paper card",false,"numeric",4],["sig","Signature","Used on the employee signature line of the time card when you choose to",false,"sig"]]},
   job:{title:"New job title",sub:"Saved job titles appear in the Job title list. Rate, occ. code and guaranteed hours fill in the time card. Dept, dept head and approver email are kept for your records.",
     fields:[["dept","Dept","For example Grip, Electric, Camera"],["deptadmin","Dept timecard admin","",false,"check"],["name","Job title","",true],["defjob","Default title for this employee","",false,"check"],["depthead","Dept head"],["occ","Occ. code","Occupation code from your deal memo"],["rate","Hourly rate ($)","Used to work out 1X, 1.5X and 2X totals",false,"decimal"],["guar","Guaranteed hours","",false,"decimal"],["freq","Hiring frequency","",false,"select",["Core","Regular","Daily"]],["approver","Timecard approver email","Who approves your time card",false,"email"],["invite","Invitee Timecard access","Send employee invite",false,"select",["View only","Edit with approval","Full personal access","Additional admin"]]]}
 };
@@ -1632,8 +1670,21 @@ function openAdd(kind,editName){
   $("addTitle").textContent=sp.title;$("addSub").textContent=sp.sub;$("addMsg").textContent="";
   $("addSave").textContent="Save "+PICK_LABEL[kind];
   const box=$("addFields");box.textContent="";$("addTail").textContent="";
+  addSig=null;
   sp.fields.forEach(([k,lab,hint,req,mode,max])=>{
     const f=document.createElement("div");f.className="fld";
+    if(mode==="sig"){
+      const l=document.createElement("span");l.className="flab";l.textContent=lab;f.appendChild(l);
+      const pv=document.createElement("div");pv.className="sigprev";pv.id="add-sig";f.appendChild(pv);
+      const row=document.createElement("div");row.className="row2";
+      const b=document.createElement("button");b.type="button";b.className="sigbtn";b.id="add-sigbtn";b.textContent="Add signature";
+      b.addEventListener("click",()=>openSigPad(s=>{addSig=s;updSigPrev()}));
+      const del=document.createElement("button");del.type="button";del.className="link";del.id="add-sigdel";del.textContent="Remove signature";del.hidden=true;
+      del.addEventListener("click",()=>{addSig=null;updSigPrev()});
+      row.appendChild(b);row.appendChild(del);f.appendChild(row);
+      const h=document.createElement("span");h.className="hint";h.textContent=hint;f.appendChild(h);
+      box.appendChild(f);updSigPrev();return;
+    }
     if(mode==="check"){
       const cl=document.createElement("label");cl.className="chk";
       const cb=document.createElement("input");cb.type="checkbox";cb.id="add-"+k;
@@ -1678,6 +1729,7 @@ function openAdd(kind,editName){
   if(cur){
     $("addTitle").textContent=EDIT_TITLE[kind];$("addSave").textContent="Save changes";
     sp.fields.forEach(([k,,,,mode])=>{const el=$("add-"+k);if(!el)return;
+      if(mode==="sig"){addSig=cur.sig||null;updSigPrev();return}
       if(mode==="check"){if(k==="defjob"){const ee=empEntry();el.checked=!!(ee&&ee.defaultJob&&ee.defaultJob.toLowerCase()===cur.name.toLowerCase())}else el.checked=!!cur[k]}
       else el.value=cur[k]||""});
   }
@@ -1691,7 +1743,7 @@ $("addCancel").addEventListener("click",closeAdd);
 $("addForm").addEventListener("submit",e=>{
   e.preventDefault();
   const kind=addKind,sp=ADD_SPEC[kind];
-  const entry={};sp.fields.forEach(([k,,,,mode])=>{const el=$("add-"+k);if(mode==="check"){if(el.checked)entry[k]=true;return}const v=el.value.trim();if(v)entry[k]=v});
+  const entry={};sp.fields.forEach(([k,,,,mode])=>{const el=$("add-"+k);if(mode==="sig"){if(addSig)entry[k]=addSig;return}if(mode==="check"){if(el.checked)entry[k]=true;return}const v=el.value.trim();if(v)entry[k]=v});
   if(kind==="job"){if(jobDraft.kit)entry.kit=clone(jobDraft.kit);if(jobDraft.car)entry.car=clone(jobDraft.car);if(jobDraft.phone)entry.phone=clone(jobDraft.phone);if(jobDraft.pd)entry.pd=clone(jobDraft.pd)}
   const badEm=sp.fields.find(([k,,,,mode])=>mode==="email"&&entry[k]&&!/^\S+@\S+\.\S+$/.test(entry[k]));
   if(badEm){$("addMsg").textContent="That "+badEm[1].toLowerCase()+" doesn't look right. Check it, or leave it blank.";$("add-"+badEm[0]).focus();return}
@@ -1897,6 +1949,91 @@ $("carForm").addEventListener("submit",e=>{
   updXBoxes();showView("addView");toast("Car saved"+(def?" and set as "+curEmpName()+"'s default":""));
 });
 
+// ---------- Signature: drawn on a landscape pad, saved with the employee ----------
+var addSig=null,sigStrokes=[],sigDone=null,sigRot=false;
+const SIG_INK="#1c3f94";
+function updSigPrev(){
+  const pv=$("add-sig");if(!pv)return;pv.textContent="";
+  if(addSig){const im=document.createElement("img");im.src=addSig;im.alt="Saved signature";pv.appendChild(im)}
+  else{const s=document.createElement("span");s.className="none";s.textContent="No signature saved yet.";pv.appendChild(s)}
+  $("add-sigbtn").textContent=addSig?"Redo signature":"Add signature";$("add-sigdel").hidden=!addSig;
+}
+function sigLayout(){
+  // On a phone held upright, turn the pad sideways so there's room to sign across the long side
+  const st=$("sigStage"),W=window.innerWidth,H=window.innerHeight;
+  sigRot=W<H&&W<700;st.classList.toggle("rot",sigRot);
+  st.style.width=(sigRot?H:W)+"px";st.style.height=(sigRot?W:H)+"px";
+  $("sigHint").textContent=sigRot?"Turn your phone sideways and sign with your finger":"Use your finger, a stylus or the mouse";
+  sigDraw();
+}
+function sigDraw(){
+  const pad=$("sigPad"),cv=$("sigCanvas"),dpr=window.devicePixelRatio||1,w=pad.clientWidth,h=pad.clientHeight;
+  cv.width=Math.round(w*dpr);cv.height=Math.round(h*dpr);
+  const c=cv.getContext("2d");c.setTransform(dpr,0,0,dpr,0,0);c.clearRect(0,0,w,h);
+  sigPaint(c,sigStrokes,p=>[p.x*w,p.y*h],Math.max(2,w*0.004));
+}
+function sigPaint(c,strokes,map,lw){
+  c.strokeStyle=SIG_INK;c.fillStyle=SIG_INK;c.lineCap="round";c.lineJoin="round";c.lineWidth=lw;
+  strokes.forEach(s=>{
+    if(!s.length)return;
+    const pts=s.map(map);
+    if(pts.length===1){c.beginPath();c.arc(pts[0][0],pts[0][1],lw/2,0,Math.PI*2);c.fill();return}
+    c.beginPath();c.moveTo(pts[0][0],pts[0][1]);
+    for(let i=1;i<pts.length-1;i++){const mx=(pts[i][0]+pts[i+1][0])/2,my=(pts[i][1]+pts[i+1][1])/2;c.quadraticCurveTo(pts[i][0],pts[i][1],mx,my)}
+    const l=pts[pts.length-1];c.lineTo(l[0],l[1]);c.stroke();
+  });
+}
+function sigPoint(e){
+  const pad=$("sigPad");
+  if(!sigRot){const r=pad.getBoundingClientRect();return {x:(e.clientX-r.left)/r.width,y:(e.clientY-r.top)/r.height}}
+  // the stage is turned 90 degrees: screen down = pad right, screen left = pad down
+  const u=e.clientY,v=window.innerWidth-e.clientX;
+  return {x:(u-pad.offsetLeft)/pad.clientWidth,y:(v-pad.offsetTop)/pad.clientHeight};
+}
+(function(){
+  const cv=$("sigCanvas");let cur=null;
+  cv.addEventListener("pointerdown",e=>{e.preventDefault();cv.setPointerCapture(e.pointerId);cur=[sigPoint(e)];sigStrokes.push(cur);$("sigMsg").textContent="";sigDraw()});
+  cv.addEventListener("pointermove",e=>{if(!cur)return;e.preventDefault();(e.getCoalescedEvents?e.getCoalescedEvents():[e]).forEach(ev=>cur.push(sigPoint(ev)));sigDraw()});
+  const end=()=>{cur=null};cv.addEventListener("pointerup",end);cv.addEventListener("pointercancel",end);
+})();
+function openSigPad(done){
+  sigDone=done;sigStrokes=[];$("sigMsg").textContent="";$("sigModal").hidden=false;
+  requestAnimationFrame(sigLayout);
+}
+function closeSigPad(){$("sigModal").hidden=true;sigDone=null}
+window.addEventListener("resize",()=>{if(!$("sigModal").hidden)sigLayout()});
+$("sigClear").addEventListener("click",()=>{sigStrokes=[];sigDraw()});
+$("sigCancel").addEventListener("click",closeSigPad);
+$("sigSave").addEventListener("click",()=>{
+  const pts=[].concat(...sigStrokes);
+  if(pts.length<3){$("sigMsg").textContent="Draw your signature first.";return}
+  // Crop to the signature, keep the pad's proportions, and save it as a transparent blue PNG
+  const pad=$("sigPad"),pw=pad.clientWidth,ph=pad.clientHeight;
+  let x0=1,y0=1,x1=0,y1=0;pts.forEach(p=>{x0=Math.min(x0,p.x);y0=Math.min(y0,p.y);x1=Math.max(x1,p.x);y1=Math.max(y1,p.y)});
+  const bw=Math.max((x1-x0)*pw,20),bh=Math.max((y1-y0)*ph,20),outW=600,sc=outW*0.9/bw,outH=Math.min(300,Math.max(60,Math.round(bh*sc+outW*0.1)));
+  const c=document.createElement("canvas");c.width=outW;c.height=outH;const g=c.getContext("2d");
+  const k=Math.min(sc,(outH*0.9)/bh),ox=(outW-bw*k)/2,oy=(outH-bh*k)/2;
+  sigPaint(g,sigStrokes,p=>[ox+(p.x-x0)*pw*k,oy+(p.y-y0)*ph*k],Math.max(2.5,pw*0.004*k));
+  const url=c.toDataURL("image/png");const d=sigDone;closeSigPad();if(d)d(url);
+});
+// Time card: put the employee's saved signature on their signature line
+function sigForWeek(){const m=weekMeta(),n=m.emp||curEmp||selfEmp,e=findEntry("emp",n);return e&&e.sig?e.sig:""}
+function applySig(){
+  const s=sigForWeek(),cb=$("tcSign"),lab=$("tcSignLab");
+  cb.disabled=!s;lab.classList.toggle("off",!s);
+  lab.title=s?"":"Add a signature on the employee page first (pencil next to Employee name)";
+  const v=(((tcDocs[curWk()]||{}).cells)||{})["tc-usesig"];
+  const on=!!s&&(v!=null?v==="1":ls(true,"pc-usesig")==="1");
+  cb.checked=on;const im=$("sigImg");
+  if(on){im.src=s;im.hidden=false}else{im.hidden=true;im.removeAttribute("src")}
+}
+$("tcSign").addEventListener("change",e=>{
+  const wk=curWk(),on=e.target.checked;
+  const d=Object.assign({cells:{}},tcDocs[wk]);d.cells=Object.assign({},d.cells,{"tc-usesig":on?"1":"0"});tcDocs[wk]=d;saveTC(wk);
+  ls(false,"pc-usesig",on?"1":"0");applySig();if(typeof resetSendBtn==="function")resetSendBtn();
+  toast(on?"Signature added to this time card":"Signature removed from this time card");
+});
+
 $("taOk").addEventListener("click",()=>{$("taModal").hidden=true;if(pendingGrace){const g=pendingGrace;pendingGrace=null;showGrace(g)}});
 // ---------- Grace: lunch out more than 6:00 but less than 6:15 after In ----------
 var graceKey=null,pendingGrace=null,graceAsked=new Set();
@@ -2067,7 +2204,7 @@ if(!configured||typeof firebase==="undefined"){
   $("s-reset").addEventListener("click",()=>{const em=$("s-email").value.trim();if(!em){sMsg("Enter your email first, then tap Forgot password.");return}
     auth.sendPasswordResetEmail(em).then(()=>sMsg("Check your email for a link to reset your password.",true)).catch(e=>sMsg(errText(e)))});
   // Profile page (Create an account): everything from New employee and New job title, plus a password
-  const PF_EMP=ADD_SPEC.emp.fields, PF_JOB=ADD_SPEC.job.fields.filter(f=>f[0]!=="defjob"&&f[0]!=="invite");
+  const PF_EMP=ADD_SPEC.emp.fields.filter(f=>f[4]!=="sig"), PF_JOB=ADD_SPEC.job.fields.filter(f=>f[0]!=="defjob"&&f[0]!=="invite");
   function pfField(prefix,[k,lab,hint,req,mode,max]){
     const f=document.createElement("div");f.className="fld";const id=prefix+k;
     if(mode==="check"){const cl=document.createElement("label");cl.className="chk";const cb=document.createElement("input");cb.type="checkbox";cb.id=id;const tx=document.createElement("span");tx.textContent=lab;cl.appendChild(cb);cl.appendChild(tx);f.appendChild(cl);return f}
