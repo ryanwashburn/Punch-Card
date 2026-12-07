@@ -1501,7 +1501,7 @@ function fillTC(){
     if(r.project)proj=r.project;if(r.job)job=r.job;if(r.emp)emp=r.emp;if(r.loc)loc=r.loc;
     ALLOW.forEach(a=>{if(r[a])alc[a]++});
     const lab=DOW[d.getDay()]+" "+(d.getMonth()+1)+"/"+d.getDate();
-    const crew=[];if(r.cc)crew.push("crew call "+fmtTC(r.cc));if(r.clo||r.cli)crew.push("crew lunch "+fmtTC(r.clo)+"-"+fmtTC(r.cli));if(r.cw)crew.push("camera wrap "+fmtTC(r.cw));
+    const crew=[];if(crewOn){if(r.cc)crew.push("crew call "+fmtTC(r.cc));if(r.clo||r.cli)crew.push("crew lunch "+fmtTC(r.clo)+"-"+fmtTC(r.cli));if(r.cw)crew.push("camera wrap "+fmtTC(r.cw));}
     const bits=[];if(crew.length)bits.push(crew.join(", "));if(r.in){const tr=travelOf(r);
       if(tr.in)bits.push(fmtDur(tr.in)+" travel added before call (In "+fmtTC(r.in)+", call shown as "+comp["g"+i+"-call"]+")");
       if(tr.out&&r.out)bits.push(fmtDur(tr.out)+" travel added after wrap (Out "+fmtTC(r.out)+", wrap shown as "+comp["g"+i+"-wrap"]+")");}
