@@ -205,6 +205,7 @@ tr.nrow td{border-top:0;padding-top:0;font-family:var(--body);font-size:.8rem;co
 .tsel.tpk select,.tsel.tpk .apbox{display:none!important}
 .tbtn{appearance:none;font-family:var(--body);font-weight:600;font-size:17px;font-variant-numeric:tabular-nums;color:var(--ink);background:var(--soft);border:1px solid var(--rule);border-radius:4px;padding:9px 10px;text-align:center;cursor:pointer;width:100%;white-space:nowrap}
 .tbtn.empty{color:var(--muted)}
+.tbtn.auto{color:var(--muted);font-weight:500;opacity:.75}
 .tpmodal{place-items:start center;padding-top:max(8vh,env(safe-area-inset-top,0px))}
 .modal-box.tpbox{max-width:360px;width:calc(100% - 24px);border-top:0;border-radius:14px;gap:0}
 .modal-box .tp-apb{width:56px;height:32px;padding:0;border-radius:999px;border:1.5px solid var(--rule);background:var(--card);color:var(--ink);font-size:.85rem}
@@ -1422,12 +1423,18 @@ function syncAp(f){const s=$("f-"+f+"-ap"),v=s.value,has=!!$("f-"+f+"-h").value|
 function setSel(f,v){
   const h=$("f-"+f+"-h"),m=$("f-"+f+"-m"),ap=$("f-"+f+"-ap"),rd=$("f-"+f+"-rd");
   delete ap.dataset.user;
-  const tb=$("f-"+f+"-btn");if(tb){tb.textContent=tbtnText(v);tb.classList.toggle("empty",!v)}
+  const tb=$("f-"+f+"-btn");if(tb){tb.textContent=tbtnText(v);tb.classList.toggle("empty",!v);tb.classList.toggle("auto",!!v&&autoGrey(f))}
   if(!v){h.value="";m.value="";ap.value="AM";rd.textContent="";syncAp(f);return}
   const [H,M]=v.split(":").map(Number);
   if(milOn)h.value=String(H);else{ap.value=H<12?"AM":"PM";h.value=String(H%12||12)}
   const mv=decOn?String(Math.min(9,Math.round(M/6))):String(M).padStart(2,"0");if(!decOn)ensureOpt(m,mv);m.value=mv;
   rd.textContent=fmtRd(v);syncAp(f);
+}
+// An auto-filled lunch time shows grey until a time after it (other than its own lunch pair) is filled
+function autoGrey(f){
+  const r=days[selected]||{};if(!(r.autoL&&r.autoL[f]))return false;
+  const pr=LUNCH_PAIR[f],order=FIELDS,i=order.indexOf(f);
+  return !order.slice(i+1).some(o=>r[o]&&!(pr&&o===pr[0]));
 }
 function tbtnText(v){if(!v)return "-- : --";if(milOn)return v;const [H,M]=v.split(":").map(Number);return (H%12||12)+":"+String(M).padStart(2,"0")+" "+(H<12?"AM":"PM")}
 function onSel(f,changed){
