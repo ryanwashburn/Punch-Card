@@ -1269,7 +1269,7 @@ $("undoBtn").addEventListener("click",()=>{
 });
 $("todayBtn").addEventListener("click",()=>{selected=key(new Date());weekOffset=0;render()});
 // Hour / minute / AM-PM dropdowns for each time
-const SLOT_DEF=[["cc","Crew call","c"],["in","In",""],["lo","Lunch out","l"],["li","Lunch in","l"],["clo","Crew lunch out","c"],["cli","Crew lunch in","c"],["cw","Camera wrap","c"],["out","Out",""]];
+const SLOT_DEF=[["cc","Crew call","c"],["in","In",""],["lo","Lunch","l"],["li","Back in","l"],["clo","Crew lunch out","c"],["cli","Crew lunch in","c"],["cw","Camera wrap","c"],["out","Wrap",""]];
 SLOT_DEF.forEach(([f,label,cls])=>{
   const s=document.createElement("div");s.className="slot"+(cls?" "+cls:"");
   const lb=document.createElement("label");lb.htmlFor="f-"+f+"-btn";lb.textContent=label;
