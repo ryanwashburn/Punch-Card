@@ -150,6 +150,8 @@ button:focus-visible,input:focus-visible,select:focus-visible{outline:2px solid 
 .ins a{color:var(--ink);font-weight:600;font-size:.88rem}
 .job label{font-size:.66rem;font-weight:700;letter-spacing:.09em;text-transform:uppercase;color:var(--muted)}
 .job input{width:100%;font:inherit;font-size:1.05rem;font-weight:600;padding:11px 12px;border:1px solid var(--rule);border-radius:4px;background:var(--soft);color:var(--ink)}
+#locGps.busy svg{animation:gpsPulse 1s ease-in-out infinite}
+@keyframes gpsPulse{50%{opacity:.3}}
 .job input::placeholder{color:var(--muted);font-weight:400}
 td.d small .jb{display:block;max-width:9.5em;overflow:hidden;text-overflow:ellipsis;color:var(--ink);opacity:.75}
 .allow{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}
@@ -454,7 +456,7 @@ textarea#copybox{width:100%;font-family:var(--mono);font-size:.72rem;min-height:
     </div>
     <div class="job">
       <label for="f-loc">Location</label>
-      <input type="text" id="f-loc" list="locList" placeholder="Where you're working this day" autocomplete="off" enterkeyhint="done">
+      <div class="pickrow"><input type="text" id="f-loc" list="locList" placeholder="Where you're working this day" autocomplete="off" enterkeyhint="done"><button type="button" class="gear" id="locGps" aria-label="Use my current location" title="Use my current location"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="7"/><circle cx="12" cy="12" r="2.5" fill="currentColor"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3"/></svg></button></div>
       <datalist id="locList"></datalist>
     </div>
     <div class="tawarn" id="taWarn" hidden role="status"></div>
@@ -1355,6 +1357,33 @@ $("f-loc").addEventListener("change",e=>{
   setRec(selected,rec);if(v)toast("Location set to "+v);
 });
 $("f-loc").addEventListener("keydown",e=>{if(e.key==="Enter")e.target.blur()});
+// Current location: GPS -> "City, ST" for this day
+function setLoc(v){const el=$("f-loc");el.value=v;el.dispatchEvent(new Event("change"))}
+async function cityFromGps(lat,lon){
+  try{
+    const r=await fetch("https://api.bigdatacloud.net/data/reverse-geocode-client?latitude="+lat+"&longitude="+lon+"&localityLanguage=en");
+    if(r.ok){const j=await r.json();const city=j.city||j.locality,st=(j.principalSubdivisionCode||"").split("-").pop();
+      if(city)return city+(st&&j.countryCode==="US"?", "+st:(j.principalSubdivision?", "+j.principalSubdivision:""))}
+  }catch(e){}
+  const r=await fetch("https://nominatim.openstreetmap.org/reverse?format=jsonv2&zoom=10&lat="+lat+"&lon="+lon,{headers:{"Accept-Language":"en"}});
+  const j=await r.json(),a=j.address||{},city=a.city||a.town||a.village||a.hamlet||a.county;
+  const iso=(a["ISO3166-2-lvl4"]||"").split("-").pop();
+  if(!city)throw new Error("none");
+  return city+(iso&&a.country_code==="us"?", "+iso:(a.state?", "+a.state:""));
+}
+$("locGps").addEventListener("click",()=>{
+  const btn=$("locGps");
+  if(!navigator.geolocation){toast("This device can't share its location.");return}
+  btn.disabled=true;btn.classList.add("busy");toast("Finding your location…");
+  navigator.geolocation.getCurrentPosition(async pos=>{
+    try{const v=await cityFromGps(pos.coords.latitude.toFixed(4),pos.coords.longitude.toFixed(4));setLoc(v)}
+    catch(e){toast("Couldn't look up your city. Check your connection and try again.")}
+    finally{btn.disabled=false;btn.classList.remove("busy")}
+  },err=>{
+    btn.disabled=false;btn.classList.remove("busy");
+    toast(err.code===1?"Location is off for Punch Card. Allow it in your browser or phone settings, then try again.":"Couldn't get your location. Try again outside or with a better signal.");
+  },{enableHighAccuracy:false,timeout:15000,maximumAge:300000});
+});
 $("f-emp").addEventListener("change",e=>{
   if(e.target.value==="__new"){openAdd("emp");return}
   const v=e.target.value.trim();
