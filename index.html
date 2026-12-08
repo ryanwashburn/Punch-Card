@@ -1388,7 +1388,7 @@ function setSel(f,v){
 function onSel(f,changed){
   const h=$("f-"+f+"-h"),m=$("f-"+f+"-m"),ap=$("f-"+f+"-ap");
   const rec=Object.assign({},days[selected]||{});
-  if(!h.value){ if(changed==="h"&&rec[f]){m.value="";$("f-"+f+"-rd").textContent="";delete rec[f];
+  if(!h.value){ if(changed==="h"){delete ap.dataset.user;syncAp(f)} if(changed==="h"&&rec[f]){m.value="";$("f-"+f+"-rd").textContent="";delete rec[f];
     // clearing one end of lunch also clears the other end if it was filled in automatically
     const pr=LUNCH_PAIR[f];let o=null;if(pr&&rec.autoL&&rec.autoL[pr[0]]){o=pr[0];delete rec[o];rec.autoL=Object.assign({},rec.autoL);delete rec.autoL[o];if(!Object.keys(rec.autoL).length)delete rec.autoL}
     setRec(selected,rec);if(o)setSel(o,"")} return; }
