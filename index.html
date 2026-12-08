@@ -1437,7 +1437,7 @@ function setSel(f,v){
 // An auto-filled lunch time shows grey until a time after it (other than its own lunch pair) is filled
 function autoGrey(f){
   const r=days[selected]||{};if(!(r.autoL&&r.autoL[f]))return false;
-  const pr=LUNCH_PAIR[f],order=FIELDS,i=order.indexOf(f);
+  const pr=({lo:["li",30],li:["lo",-30]})[f],order=FIELDS,i=order.indexOf(f);
   return !order.slice(i+1).some(o=>r[o]&&!(pr&&o===pr[0]));
 }
 function tbtnText(v){if(!v)return "-- : --";if(milOn)return v;const [H,M]=v.split(":").map(Number);return (H%12||12)+":"+String(M).padStart(2,"0")+" "+(H<12?"AM":"PM")}
@@ -1522,7 +1522,7 @@ $("tpOk").addEventListener("click",()=>{
 // Your lunch (not crew lunch): entering one end fills the other 30 minutes away, if it's empty.
 // Entering In fills Lunch out 6 hours later and Lunch in 30 minutes after that, if they're empty.
 // An auto-filled time follows later changes until it's set by hand.
-const LUNCH_PAIR={lo:["li",30],li:["lo",-30]};
+var LUNCH_PAIR={lo:["li",30],li:["lo",-30]};
 function addMin(t,d){let m=(mins(t)+d)%1440;if(m<0)m+=1440;return String(Math.floor(m/60)).padStart(2,"0")+":"+String(m%60).padStart(2,"0")}
 function autoLunch(rec,f){
   const auto=Object.assign({},rec.autoL);delete auto[f];   // this end was just set by hand
