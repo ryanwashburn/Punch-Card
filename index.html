@@ -200,6 +200,33 @@ tr.nrow td{border-top:0;padding-top:0;font-family:var(--body);font-size:.8rem;co
 .tsel select{-webkit-appearance:none;appearance:none;width:100%;min-width:0;font-family:var(--body);font-weight:600;font-size:16px;line-height:1.2;padding:9px 14px 9px 6px;border:1px solid var(--rule);border-radius:4px;color:var(--ink);font-variant-numeric:tabular-nums;
   background:var(--soft) linear-gradient(45deg,transparent 50%,var(--muted) 50%) no-repeat calc(100% - 9px) 52%/4px 4px,var(--soft) linear-gradient(-45deg,transparent 50%,var(--muted) 50%) no-repeat calc(100% - 5px) 52%/4px 4px}
 .tsel .apsel{display:none!important}
+.tsel.tpk{grid-template-columns:148px}
+.slots.rd4 .tsel.tpk{grid-template-columns:128px 46px;gap:6px}
+.tsel.tpk select,.tsel.tpk .apbox{display:none!important}
+.tbtn{appearance:none;font-family:var(--body);font-weight:600;font-size:17px;font-variant-numeric:tabular-nums;color:var(--ink);background:var(--soft);border:1px solid var(--rule);border-radius:4px;padding:9px 10px;text-align:center;cursor:pointer;width:100%;white-space:nowrap}
+.tbtn.empty{color:var(--muted)}
+.tpmodal{place-items:start center;padding-top:max(8vh,env(safe-area-inset-top,0px))}
+.modal-box.tpbox{max-width:360px;width:calc(100% - 24px);border-top:0;border-radius:14px;gap:0}
+.modal-box .tp-apb{width:56px;height:32px;padding:0;border-radius:999px;border:1.5px solid var(--rule);background:var(--card);color:var(--ink);font-size:.85rem}
+.modal-box .tp-apb[aria-pressed="true"]{background:var(--go);border-color:var(--go);color:var(--go-ink)}
+.modal-box .tp-btn{background:none;color:var(--go);padding:10px 12px;border-radius:6px}
+.modal-box .tp-btn.clr{color:var(--muted);font-weight:600}
+.modal-box .tp-btn.ok{background:var(--go);color:var(--go-ink);padding:10px 22px}
+.modal-box .tp-title{font-size:.72rem;font-weight:700;letter-spacing:.09em;text-transform:uppercase;color:var(--muted);margin:0 0 12px}
+.tp-in{display:flex;align-items:center;gap:8px}
+.tp-f{width:86px;height:70px;border-radius:10px;background:var(--soft);border:2px solid var(--rule);font-family:var(--body);font-size:40px;font-weight:600;text-align:center;font-variant-numeric:tabular-nums;color:var(--ink);padding:0;-webkit-appearance:none;appearance:none}
+.tp-f:focus{outline:none;border-color:var(--go);background:color-mix(in srgb,var(--go) 10%,var(--card))}
+.tp-f::placeholder{color:var(--muted);opacity:.6}
+.tp-col{font-size:38px;font-weight:600}
+.tp-ap{display:flex;flex-direction:column;gap:6px;margin-left:6px}
+.tp-apb{width:56px;height:32px;border-radius:999px;border:1.5px solid var(--rule);background:var(--card);font:inherit;font-size:.85rem;font-weight:700;color:var(--ink);cursor:pointer}
+.tp-apb[aria-pressed="true"]{background:var(--go);border-color:var(--go);color:var(--go-ink)}
+.modal-box .tp-hint{font-size:.8rem;color:var(--muted);margin:10px 0 0;min-height:1.1em}
+.modal-box .tp-hint.err{color:var(--stamp)}
+.tp-act{display:flex;align-items:center;gap:6px;margin-top:10px}
+.tp-btn{appearance:none;border:0;background:none;font:inherit;font-size:.95rem;font-weight:700;color:var(--go);padding:10px 12px;cursor:pointer;border-radius:6px}
+.tp-btn.ok{background:var(--go);color:var(--go-ink);padding:10px 20px}
+.tp-btn.clr{color:var(--muted);font-weight:600}
 .apbox{display:flex;flex-direction:column;justify-content:center;gap:4px;min-width:0}
 .apb{appearance:none;width:100%;padding:3px 0;border:1px solid var(--rule);border-radius:999px;background:var(--soft);color:var(--muted);font:inherit;font-size:.74rem;font-weight:700;letter-spacing:.05em;line-height:1.25;cursor:pointer}
 .apb[aria-pressed="true"]{background:var(--go);border-color:var(--go);color:var(--go-ink)}
@@ -756,6 +783,19 @@ textarea#copybox{width:100%;font-family:var(--mono);font-size:.72rem;min-height:
   </form>
 </section>
 
+<div class="modal tpmodal" id="timePop" hidden role="dialog" aria-modal="true" aria-labelledby="tpTitle">
+  <div class="modal-box tpbox">
+    <p class="tp-title" id="tpTitle">Set time</p>
+    <div class="tp-in">
+      <input class="tp-f" id="tpH" inputmode="numeric" pattern="[0-9]*" maxlength="2" autocomplete="off" placeholder="--" aria-label="Hour">
+      <span class="tp-col" aria-hidden="true">:</span>
+      <input class="tp-f" id="tpM" inputmode="numeric" pattern="[0-9]*" maxlength="2" autocomplete="off" placeholder="--" aria-label="Minutes" enterkeyhint="done">
+      <div class="tp-ap" id="tpAp" role="group" aria-label="AM or PM"><button type="button" class="tp-apb" data-v="AM" aria-pressed="false">AM</button><button type="button" class="tp-apb" data-v="PM" aria-pressed="false">PM</button></div>
+    </div>
+    <p class="tp-hint" id="tpHint" role="status"></p>
+    <div class="tp-act"><button type="button" class="tp-btn clr" id="tpClear">Clear</button><span style="flex:1"></span><button type="button" class="tp-btn" id="tpCancel">Cancel</button><button type="button" class="tp-btn ok" id="tpOk">OK</button></div>
+  </div>
+</div>
 <div class="modal sigmodal" id="sigModal" hidden role="dialog" aria-modal="true" aria-labelledby="sigTitle">
   <div class="sigstage" id="sigStage">
     <div class="sighead"><h2 id="sigTitle">Sign here</h2><span class="hint" id="sigHint">Use your finger or a stylus</span></div>
@@ -1055,7 +1095,8 @@ function render(){
   const noteEl=$("f-note");
   if(document.activeElement!==noteEl) noteEl.value=rec.note||"";
   ALLOW.forEach(a=>$("al-"+a).setAttribute("aria-pressed",String(!!rec[a])));
-  if(!$("slots").contains(document.activeElement)) FIELDS.concat(CREW).forEach(f=>setSel(f,rec[f]||""));
+  const ae=document.activeElement;
+  if(!$("slots").contains(ae)||ae.classList.contains("tbtn")) FIELDS.concat(CREW).forEach(f=>setSel(f,rec[f]||""));
   updDates(rec);
   if(!$("travBlk").contains(document.activeElement))setTrav(rec);
   const tt=travelOf(rec);$("travSum").hidden=!(tt.in+tt.out);$("travLen").textContent=fmtDur(tt.in+tt.out);
@@ -1226,10 +1267,12 @@ $("todayBtn").addEventListener("click",()=>{selected=key(new Date());weekOffset=
 const SLOT_DEF=[["cc","Crew call","c"],["in","In",""],["lo","Lunch out","l"],["li","Lunch in","l"],["clo","Crew lunch out","c"],["cli","Crew lunch in","c"],["cw","Camera wrap","c"],["out","Out",""]];
 SLOT_DEF.forEach(([f,label,cls])=>{
   const s=document.createElement("div");s.className="slot"+(cls?" "+cls:"");
-  const lb=document.createElement("label");lb.htmlFor="f-"+f+"-h";lb.textContent=label;
+  const lb=document.createElement("label");lb.htmlFor="f-"+f+"-btn";lb.textContent=label;
   const dt=document.createElement("span");dt.className="sdate";dt.id="f-"+f+"-dt";dt.hidden=true;lb.appendChild(dt);
   s.appendChild(lb);
-  const row=document.createElement("div");row.className="tsel";
+  const row=document.createElement("div");row.className="tsel tpk";
+  const tb=document.createElement("button");tb.type="button";tb.className="tbtn empty";tb.id="f-"+f+"-btn";tb.textContent="-- : --";tb.dataset.label=label;
+  tb.addEventListener("click",()=>openTimePop(f));row.appendChild(tb);
   const mk=(suffix,opts,aria)=>{
     const sel=document.createElement("select");sel.id="f-"+f+"-"+suffix;sel.setAttribute("aria-label",label+" "+aria);
     opts.forEach(([v,t])=>{const o=document.createElement("option");o.value=v;o.textContent=t;sel.appendChild(o)});
@@ -1379,12 +1422,14 @@ function syncAp(f){const s=$("f-"+f+"-ap"),v=s.value,has=!!$("f-"+f+"-h").value|
 function setSel(f,v){
   const h=$("f-"+f+"-h"),m=$("f-"+f+"-m"),ap=$("f-"+f+"-ap"),rd=$("f-"+f+"-rd");
   delete ap.dataset.user;
+  const tb=$("f-"+f+"-btn");if(tb){tb.textContent=tbtnText(v);tb.classList.toggle("empty",!v)}
   if(!v){h.value="";m.value="";ap.value="AM";rd.textContent="";syncAp(f);return}
   const [H,M]=v.split(":").map(Number);
   if(milOn)h.value=String(H);else{ap.value=H<12?"AM":"PM";h.value=String(H%12||12)}
   const mv=decOn?String(Math.min(9,Math.round(M/6))):String(M).padStart(2,"0");if(!decOn)ensureOpt(m,mv);m.value=mv;
   rd.textContent=fmtRd(v);syncAp(f);
 }
+function tbtnText(v){if(!v)return "-- : --";if(milOn)return v;const [H,M]=v.split(":").map(Number);return (H%12||12)+":"+String(M).padStart(2,"0")+" "+(H<12?"AM":"PM")}
 function onSel(f,changed){
   const h=$("f-"+f+"-h"),m=$("f-"+f+"-m"),ap=$("f-"+f+"-ap");
   const rec=Object.assign({},days[selected]||{});
@@ -1412,6 +1457,57 @@ function onSel(f,changed){
   setRec(selected,rec);
   if(other)setSel(other,(days[selected]||{})[other]||"");
 }
+// ---------- Time pop-up: type the hour and minutes on the number keyboard ----------
+var tpF=null,tpAp="",tpApUser=false;
+function tpSetAp(v,user){tpAp=v;if(user)tpApUser=true;document.querySelectorAll("#tpAp .tp-apb").forEach(b=>b.setAttribute("aria-pressed",String(b.dataset.v===v)))}
+function tpHint(t,err){const h=$("tpHint");h.textContent=t;h.classList.toggle("err",!!err)}
+function tpGuessAp(){
+  // same guess as before: the first choice after the times set above it; with none, 6-11 is morning
+  if(milOn||tpApUser)return;const n=+$("tpH").value;if(!n&&n!==0)return;const rec=days[selected]||{};
+  let ref=null;for(const [sf] of SLOT_DEF){if(sf===tpF)break;if(rec[sf])ref=mins(rec[sf])}
+  if(ref===null){tpSetAp(n>=6&&n<=11?"AM":"PM");return}
+  const am=(n%12)*60+(+$("tpM").value||0),pm=am+720;tpSetAp(am>=ref?"AM":(pm>=ref?"PM":"AM"));
+}
+function openTimePop(f){
+  tpF=f;const v=(days[selected]||{})[f]||"",lab=$("f-"+f+"-btn").dataset.label;
+  $("tpTitle").textContent="Set "+lab.toLowerCase()+" time";
+  $("tpAp").hidden=milOn;tpApUser=false;
+  if(v){const [H,M]=v.split(":").map(Number);$("tpH").value=milOn?String(H).padStart(2,"0"):String(H%12||12);$("tpM").value=String(M).padStart(2,"0");tpSetAp(H<12?"AM":"PM");tpApUser=true}
+  else{$("tpH").value="";$("tpM").value="";tpSetAp("")}
+  $("tpClear").hidden=!v;tpHint(milOn?"Type the hour (0-23)":"Type the hour");
+  $("timePop").hidden=false;const h=$("tpH");h.focus();h.select();
+}
+function closeTimePop(){$("timePop").hidden=true;const b=tpF&&$("f-"+tpF+"-btn");tpF=null;if(b)b.focus({preventScroll:true})}
+$("tpH").addEventListener("input",e=>{
+  let v=e.target.value.replace(/\D/g,"");const max=milOn?23:12;
+  if(v.length>2)v=v.slice(-1);if(+v>max||(!milOn&&v==="00"))v=v.slice(-1);
+  e.target.value=v;
+  const done=v.length===2||(milOn?+v>2:+v>1);
+  if(v)tpGuessAp();
+  if(done){const m=$("tpM");m.focus();m.select();tpHint("Type the minutes")}
+});
+$("tpM").addEventListener("input",e=>{let v=e.target.value.replace(/\D/g,"");if(v.length>2)v=v.slice(-1);if(+v>59)v=v.slice(-1);e.target.value=v});
+$("tpM").addEventListener("keydown",e=>{if(e.key==="Backspace"&&!e.target.value){e.preventDefault();const h=$("tpH");h.focus();h.select()}if(e.key==="Enter"){e.preventDefault();$("tpOk").click()}});
+$("tpH").addEventListener("keydown",e=>{if(e.key==="Enter"){e.preventDefault();const m=$("tpM");m.focus();m.select()}});
+[$("tpH"),$("tpM")].forEach(el=>el.addEventListener("focus",()=>{el.select();tpHint(el.id==="tpH"?(milOn?"Type the hour (0-23)":"Type the hour"):"Type the minutes")}));
+document.querySelectorAll("#tpAp .tp-apb").forEach(b=>{b.addEventListener("pointerdown",e=>e.preventDefault());b.addEventListener("click",()=>tpSetAp(b.dataset.v,true))});
+$("tpCancel").addEventListener("click",closeTimePop);
+$("timePop").addEventListener("keydown",e=>{if(e.key==="Escape")closeTimePop()});
+$("timePop").addEventListener("click",e=>{if(e.target===$("timePop"))closeTimePop()});
+$("tpClear").addEventListener("click",()=>{const f=tpF;closeTimePop();const h=$("f-"+f+"-h");h.value="";onSel(f,"h");setSel(f,"")});
+$("tpOk").addEventListener("click",()=>{
+  const hv=$("tpH").value;if(hv===""){$("tpH").focus();tpHint("Enter an hour first.",true);return}
+  if(!milOn&&!tpAp){tpHint("Choose AM or PM.",true);return}
+  let H=+hv,M=+($("tpM").value||0);
+  if(!milOn){H=H%12;if(tpAp==="PM")H+=12}
+  if(decOn)M=Math.min(54,Math.round(M/6)*6);
+  const f=tpF,rec=Object.assign({},days[selected]||{});
+  rec[f]=String(H).padStart(2,"0")+":"+String(M).padStart(2,"0");
+  const other=autoLunch(rec,f);
+  closeTimePop();setRec(selected,rec);setSel(f,rec[f]);
+  if(other)setSel(other,(days[selected]||{})[other]||"");
+});
+
 // Your lunch (not crew lunch): entering one end fills the other 30 minutes away, if it's empty.
 // An auto-filled end follows later changes until it's set by hand.
 const LUNCH_PAIR={lo:["li",30],li:["lo",-30]};

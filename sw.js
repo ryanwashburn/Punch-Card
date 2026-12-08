@@ -1,6 +1,6 @@
 // Keeps Punch Card opening with no signal. Always tries the network first,
 // so updates show up as soon as you're online.
-const CACHE = "punch-card-v8";
+const CACHE = "punch-card-v9";
 const SHELL = ["./", "./index.html", "./config.js", "./manifest.webmanifest",
   "./icon-192.png", "./icon-512.png", "./apple-touch-icon.png"];
 
