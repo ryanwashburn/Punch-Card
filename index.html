@@ -841,7 +841,7 @@ textarea#copybox{width:100%;font-family:var(--mono);font-size:.72rem;min-height:
 const $=id=>document.getElementById(id);
 const FIELDS=["in","lo","li","out"];
 const ALLOW=["car","kit","cell","pd"],ALLOW_LABEL={car:"Car",kit:"Kit",cell:"Cell",pd:"Per diem"};
-const CREW=["cc","clo","cli","cw"];   // crew call, crew lunch out/in, camera wrap
+const CREW=["cc","clo","cli","cbo","cw"];   // crew call, crew lunch, crew back in, crew back in on set, camera wrap
 const DOW=["Sun","Mon","Tue","Wed","Thu","Fri","Sat"];
 const DOWL=["Sunday","Monday","Tuesday","Wednesday","Thursday","Friday","Saturday"];
 const MON=["Jan","Feb","Mar","Apr","May","Jun","Jul","Aug","Sep","Oct","Nov","Dec"];
@@ -1109,6 +1109,7 @@ function render(){
   ALLOW.forEach(a=>$("al-"+a).setAttribute("aria-pressed",String(!!rec[a])));
   const ae=document.activeElement;
   if(!$("slots").contains(ae)||ae.classList.contains("tbtn")) FIELDS.concat(CREW).forEach(f=>setSel(f,rec[f]||""));
+  orderCallRows(rec);
   updDates(rec);
   if(!$("travBlk").contains(document.activeElement))setTrav(rec);
   const tt=travelOf(rec);$("travSum").hidden=!(tt.in+tt.out);$("travLen").textContent=fmtDur(tt.in+tt.out);
@@ -1187,10 +1188,11 @@ function summary(){
     const w=worked(r,k);total+=w;
     const lunch=r.lo?" | Lunch "+fmt12(r.lo)+"–"+(r.li?fmt12(r.li):"?"):" | No lunch";
     lines.push(DOW[dd.getDay()]+" "+(dd.getMonth()+1)+"/"+dd.getDate()+((r.project||r.job||r.loc)?" ["+[r.project,r.job,r.loc].filter(Boolean).join(" – ")+"]":"")+": In "+fmt12(r.in)+lunch+" | Out "+(r.out?fmt12(r.out)+(absTimes(r).out>=1440?" (next day)":""):"?")+" = "+fmtDur(w)+" ("+fmtDec(w)+" hrs)");
-    if(r.cc||r.clo||r.cli||r.cw){
+    if(r.cc||r.clo||r.cli||r.cbo||r.cw){
       const parts=[];
       if(r.cc)parts.push("Call "+fmt12(r.cc));
       if(r.clo||r.cli)parts.push("Lunch "+(r.clo?fmt12(r.clo):"?")+"–"+(r.cli?fmt12(r.cli):"?"));
+      if(r.cbo)parts.push("Back in on set "+fmt12(r.cbo));
       if(r.cw)parts.push("Camera wrap "+fmt12(r.cw));
       lines.push("   Crew: "+parts.join(" | "));
     }
@@ -1279,9 +1281,9 @@ $("undoBtn").addEventListener("click",()=>{
 });
 $("todayBtn").addEventListener("click",()=>{selected=key(new Date());weekOffset=0;render()});
 // Hour / minute / AM-PM dropdowns for each time
-const SLOT_DEF=[["cc","Crew call","c"],["in","In",""],["lo","Lunch","l"],["li","Back in","l"],["clo","Crew lunch out","c"],["cli","Crew lunch in","c"],["cw","Camera wrap","c"],["out","Wrap",""]];
+const SLOT_DEF=[["cc","Crew call","c"],["in","In",""],["lo","Lunch","l"],["li","Back in","l"],["clo","Crew lunch","c"],["cli","Crew back in","c"],["cbo","Crew back in on set","c"],["cw","Camera wrap","c"],["out","Wrap",""]];
 SLOT_DEF.forEach(([f,label,cls])=>{
-  const s=document.createElement("div");s.className="slot"+(cls?" "+cls:"");
+  const s=document.createElement("div");s.className="slot"+(cls?" "+cls:"");s.id="slot-"+f;
   const lb=document.createElement("label");lb.htmlFor="f-"+f+"-btn";lb.textContent=label;
   const dt=document.createElement("span");dt.className="sdate";dt.id="f-"+f+"-dt";dt.hidden=true;lb.appendChild(dt);
   s.appendChild(lb);
@@ -1322,6 +1324,7 @@ let crewOn=ls(true,"pc-crew")==="1";
 let travOn=ls(true,"pc-trav")==="1";
 function applyCrew(){
   document.querySelectorAll(".slot.c").forEach(s=>s.hidden=!crewOn);
+  orderCallRows(days[selected]||{});
   $("crewToggle").setAttribute("aria-checked",String(crewOn));
   $("travBlk").hidden=!travOn;$("travToggle").setAttribute("aria-checked",String(travOn));
 }
@@ -1450,6 +1453,14 @@ function autoGrey(f){
   const pr=({lo:["li",30],li:["lo",-30]})[f],order=FIELDS,i=order.indexOf(f);
   return !order.slice(i+1).some(o=>r[o]&&!(pr&&o===pr[0]));
 }
+// In goes above Crew call when you're in before crew call
+function orderCallRows(rec){
+  const cc=$("slot-cc"),inn=$("slot-in");if(!cc||!inn)return;
+  let on=false;try{on=crewOn}catch(e){}   // render can run before the setting is read
+  const early=on&&rec.in&&rec.cc&&mins(rec.in)<mins(rec.cc)&&mins(rec.cc)-mins(rec.in)<720;
+  if(early&&inn.nextElementSibling!==cc)cc.before(inn);
+  else if(!early&&cc.nextElementSibling!==inn)inn.before(cc);
+}
 function tbtnText(v){if(!v)return "-- : --";if(milOn)return v;const [H,M]=v.split(":").map(Number);return (H%12||12)+":"+String(M).padStart(2,"0")+" "+(H<12?"AM":"PM")}
 function onSel(f,changed){
   const h=$("f-"+f+"-h"),m=$("f-"+f+"-m"),ap=$("f-"+f+"-ap");
@@ -1463,7 +1474,7 @@ function onSel(f,changed){
   if(!milOn&&changed==="h"&&!rec[f]&&!ap.dataset.user){
     const n=+h.value;
     let ref=null;
-    for(const [sf] of SLOT_DEF){if(sf===f)break;if(rec[sf])ref=mins(rec[sf])}
+    for(const sf of (CREW.includes(f)?CREW:FIELDS)){if(sf===f)break;if(rec[sf])ref=mins(rec[sf])}
     if(ref===null){ap.value=(n>=6&&n<=11)?"AM":"PM"}
     else{const am=(n%12)*60+(decOn?(+m.value||0)*6:(+m.value||0)),pm=am+720;ap.value=am>=ref?"AM":(pm>=ref?"PM":"AM")}
   }
@@ -1485,7 +1496,7 @@ function tpHint(t,err){const h=$("tpHint");h.textContent=t;h.classList.toggle("e
 function tpGuessAp(){
   // same guess as before: the first choice after the times set above it; with none, 6-11 is morning
   if(milOn||tpApUser)return;const n=+$("tpH").value;if(!n&&n!==0)return;const rec=days[selected]||{};
-  let ref=null;for(const [sf] of SLOT_DEF){if(sf===tpF)break;if(rec[sf])ref=mins(rec[sf])}
+  const chain=CREW.includes(tpF)?CREW:FIELDS;let ref=null;for(const sf of chain){if(sf===tpF)break;if(rec[sf])ref=mins(rec[sf])}
   if(ref===null){tpSetAp(n>=6&&n<=11?"AM":"PM");return}
   const am=(n%12)*60+(+$("tpM").value||0),pm=am+720;tpSetAp(am>=ref?"AM":(pm>=ref?"PM":"AM"));
 }
@@ -1813,7 +1824,7 @@ function fillTC(){
     if(r.project)proj=r.project;if(r.job)job=r.job;if(r.emp)emp=r.emp;if(r.loc)loc=r.loc;
     ALLOW.forEach(a=>{if(r[a])alc[a]++});
     const lab=DOW[d.getDay()]+" "+(d.getMonth()+1)+"/"+d.getDate();
-    const crew=[];if(crewOn){if(r.cc)crew.push("crew call "+fmtTC(r.cc));if(r.clo||r.cli)crew.push("crew lunch "+fmtTC(r.clo)+"-"+fmtTC(r.cli));if(r.cw)crew.push("camera wrap "+fmtTC(r.cw));}
+    const crew=[];if(crewOn){if(r.cc)crew.push("crew call "+fmtTC(r.cc));if(r.clo||r.cli)crew.push("crew lunch "+fmtTC(r.clo)+"-"+fmtTC(r.cli));if(r.cbo)crew.push("crew back in on set "+fmtTC(r.cbo));if(r.cw)crew.push("camera wrap "+fmtTC(r.cw));}
     const bits=[];if(crew.length)bits.push(crew.join(", "));if(r.in){const tr=travelOf(r);
       if(tr.in)bits.push(fmtDur(tr.in)+" travel added before call (In "+fmtTC(r.in)+", call shown as "+comp["g"+i+"-call"]+")");
       if(tr.out&&r.out)bits.push(fmtDur(tr.out)+" travel added after wrap (Out "+fmtTC(r.out)+", wrap shown as "+comp["g"+i+"-wrap"]+")");}
