@@ -877,6 +877,29 @@ function namesFor(kind){
   (((tcDocs.tclists||{})[kind])||[]).forEach(e=>{if(e.name&&!seen.has(e.name.toLowerCase())){seen.set(e.name.toLowerCase(),e.name);out.push(e.name)}});
   return out;
 }
+// Locations this employee has worked on this project, most recent first (any project if none is set)
+function locsFor(proj,emp){
+  emp=emp||curEmp||selfEmp;const seen=new Map();
+  Object.keys(allDays).sort().forEach(k=>{const r=allDays[k];if(!r||!r.loc)return;
+    if(!sameName(ownerOf(r),emp))return;
+    if(proj&&!(r.project&&r.project.toLowerCase()===proj.toLowerCase()))return;
+    seen.delete(r.loc.toLowerCase());seen.set(r.loc.toLowerCase(),r.loc)});
+  return Array.from(seen.values()).reverse();
+}
+function curProj(){const r=days[selected]||{};if(r.project)return r.project;const v=$("f-project").value.trim();return v&&v.indexOf("__")!==0?v:""}
+// "Houston, TX" or "Houston Texas" -> {city:"Houston", state:"TX"}
+const STATE_NAMES={alabama:"AL",alaska:"AK",arizona:"AZ",arkansas:"AR",california:"CA",colorado:"CO",connecticut:"CT",delaware:"DE","district of columbia":"DC",florida:"FL",georgia:"GA",hawaii:"HI",idaho:"ID",illinois:"IL",indiana:"IN",iowa:"IA",kansas:"KS",kentucky:"KY",louisiana:"LA",maine:"ME",maryland:"MD",massachusetts:"MA",michigan:"MI",minnesota:"MN",mississippi:"MS",missouri:"MO",montana:"MT",nebraska:"NE",nevada:"NV","new hampshire":"NH","new jersey":"NJ","new mexico":"NM","new york":"NY","north carolina":"NC","north dakota":"ND",ohio:"OH",oklahoma:"OK",oregon:"OR",pennsylvania:"PA","rhode island":"RI","south carolina":"SC","south dakota":"SD",tennessee:"TN",texas:"TX",utah:"UT",vermont:"VT",virginia:"VA",washington:"WA","west virginia":"WV",wisconsin:"WI",wyoming:"WY"};
+const ST_CODES=new Set(Object.values(STATE_NAMES));
+function splitLoc(loc){
+  const s=(loc||"").trim().replace(/\s*\d{5}(-\d{4})?$/,"");
+  let m=s.match(/^(.+?)[,\s]+([A-Za-z]{2})\.?$/);
+  if(m&&ST_CODES.has(m[2].toUpperCase()))return {city:m[1].replace(/,\s*$/,"").trim(),state:m[2].toUpperCase()};
+  const low=s.toLowerCase();
+  for(const n of Object.keys(STATE_NAMES).sort((a,b)=>b.length-a.length)){
+    if(low.endsWith(n)&&low.length>n.length){const city=s.slice(0,s.length-n.length).replace(/[,\s]+$/,"");if(city&&/[,\s]$/.test(s.slice(0,s.length-n.length)))return {city,state:STATE_NAMES[n]}}
+  }
+  return {city:s,state:""};
+}
 const PICK_LABEL={project:"project",emp:"employee",job:"job title"};
 function fillPick(id,kind,cur){
   const s=$(id);if(document.activeElement===s)return;
@@ -990,8 +1013,9 @@ function render(){
   fillPick("f-job","job",rec.job||(isToday&&!rec.in?(defJobFor(empShown)||lastJob()):""));
 
   const locEl=$("f-loc");
-  if(document.activeElement!==locEl)locEl.value=rec.loc||(isToday&&!rec.in?(namesFor("loc")[0]||""):"");
-  const ll=$("locList");ll.textContent="";namesFor("loc").forEach(j=>{const o=document.createElement("option");o.value=j;ll.appendChild(o)});
+  const myLocs=locsFor(curProj());
+  if(document.activeElement!==locEl)locEl.value=rec.loc||(isToday&&!rec.in?(myLocs[0]||""):"");
+  const ll=$("locList");ll.textContent="";myLocs.forEach(j=>{const o=document.createElement("option");o.value=j;ll.appendChild(o)});
   const noteEl=$("f-note");
   if(document.activeElement!==noteEl) noteEl.value=rec.note||"";
   ALLOW.forEach(a=>$("al-"+a).setAttribute("aria-pressed",String(!!rec[a])));
@@ -1491,7 +1515,7 @@ function fillTC(){
     const k=key(d),r=days[k]||{},p="g"+i+"-";
     // Only what you entered goes on the card: no default State, and dates only on days with times
     if(ALLT_HAS(r))comp[p+"date"]=(d.getMonth()+1)+"/"+d.getDate();
-    if(r.loc)comp[p+"city"]=r.loc;
+    if(r.loc){const sl=splitLoc(r.loc);comp[p+"city"]=sl.city;if(sl.state)comp[p+"state"]=sl.state}
     if(r.in){
       // Travel moves the call earlier (travel in) and the wrap later (travel out), and counts toward the day's hours
       const tr=travelOf(r);
