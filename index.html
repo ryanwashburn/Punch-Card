@@ -157,6 +157,12 @@ button:focus-visible,input:focus-visible,select:focus-visible{outline:2px solid 
 .lm-head{font-size:.75rem;color:var(--muted);padding:8px 14px 6px}
 .lm-item{display:block;width:100%;text-align:left;border:0;background:none;font:inherit;font-size:1rem;font-weight:600;color:var(--ink);padding:12px 14px;cursor:pointer}
 .lm-item:hover,.lm-item:focus{background:var(--soft)}
+.hpop{position:fixed;z-index:60;background:var(--card);border:1px solid var(--rule);border-radius:8px;box-shadow:0 10px 28px rgba(0,0,0,.18);padding:4px;display:flex;flex-direction:column;min-width:74px}
+.hpop.grid{display:grid;grid-template-columns:repeat(var(--cols),54px);gap:2px}
+.hp-i{border:0;background:none;font:inherit;font-size:15px;font-weight:600;font-variant-numeric:tabular-nums;color:var(--ink);height:30px;padding:0 12px;border-radius:5px;text-align:center;cursor:pointer}
+.hp-i:hover{background:var(--soft)}
+.hp-i.on{background:var(--go);color:var(--go-ink)}
+select.hopen{outline:2px solid var(--go);outline-offset:1px}
 #locGps.busy svg{animation:gpsPulse 1s ease-in-out infinite}
 @keyframes gpsPulse{50%{opacity:.3}}
 .job input::placeholder{color:var(--muted);font-weight:400}
@@ -1363,6 +1369,37 @@ $("f-loc").addEventListener("change",e=>{
   setRec(selected,rec);if(v)toast("Location set to "+v);
 });
 $("f-loc").addEventListener("keydown",e=>{if(e.key==="Enter")e.target.blur()});
+// ---------- Hour menus: a compact list so every hour fits without scrolling ----------
+// (A phone's own dropdown can't be resized, so tapping an hour box opens this list instead.
+//  Keyboard users still get the normal dropdown.)
+(function(){
+  const pop=document.createElement("div");pop.className="hpop";pop.id="hourPop";pop.setAttribute("role","listbox");pop.hidden=true;document.body.appendChild(pop);
+  let cur=null,tx=0,ty=0,moved=false;
+  const isHour=el=>el&&el.tagName==="SELECT"&&/^(f-\w+|tr\d)-h$/.test(el.id);
+  function close(){pop.hidden=true;if(cur)cur.classList.remove("hopen");cur=null}
+  function open(sel){
+    if(sel.disabled)return;
+    if(cur===sel){close();return}
+    close();cur=sel;sel.classList.add("hopen");pop.textContent="";
+    const opts=[...sel.options],cols=opts.length>14?3:1;pop.style.setProperty("--cols",cols);pop.classList.toggle("grid",cols>1);
+    opts.forEach(o=>{const b=document.createElement("button");b.type="button";b.className="hp-i"+(o.value===sel.value?" on":"");b.textContent=o.textContent;b.setAttribute("role","option");b.setAttribute("aria-selected",String(o.value===sel.value));
+      b.addEventListener("click",()=>{const s=cur;close();if(s.value!==o.value){s.value=o.value;s.dispatchEvent(new Event("change"))}});pop.appendChild(b)});
+    pop.hidden=false;
+    const r=sel.getBoundingClientRect(),ph=pop.offsetHeight,pw=pop.offsetWidth,vh=window.innerHeight,vw=window.innerWidth;
+    let top=r.bottom+4;if(top+ph>vh-8)top=r.top-ph-4;if(top<8)top=Math.max(8,Math.min(vh-ph-8,r.top-ph/2));
+    let left=Math.min(Math.max(8,r.left),vw-pw-8);
+    pop.style.top=top+"px";pop.style.left=left+"px";
+  }
+  document.addEventListener("touchstart",e=>{if(!isHour(e.target))return;const t0=e.touches[0];tx=t0.clientX;ty=t0.clientY;moved=false},{passive:true});
+  document.addEventListener("touchmove",e=>{if(!isHour(e.target))return;const t0=e.touches[0];if(Math.abs(t0.clientX-tx)+Math.abs(t0.clientY-ty)>10)moved=true},{passive:true});
+  document.addEventListener("touchend",e=>{if(!isHour(e.target))return;e.preventDefault();if(!moved)open(e.target)},{passive:false});
+  document.addEventListener("mousedown",e=>{if(!isHour(e.target))return;e.preventDefault();open(e.target)});
+  document.addEventListener("pointerdown",e=>{if(pop.hidden||pop.contains(e.target)||isHour(e.target))return;close()},true);
+  document.addEventListener("keydown",e=>{if(e.key==="Escape"&&!pop.hidden)close()});
+  window.addEventListener("scroll",()=>{if(!pop.hidden)close()},{passive:true});
+  window.addEventListener("resize",()=>{if(!pop.hidden)close()});
+})();
+
 // Places worked: the app's own dropdown (the browser's list hides entries that don't match what's typed)
 function locChoices(){const proj=curProj();let l=locsFor(proj),other=false;if(proj&&!l.length){l=locsFor("");other=true}return {l,other,proj}}
 function showLocMenu(filter){
