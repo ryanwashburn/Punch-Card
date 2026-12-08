@@ -992,8 +992,9 @@ function nextField(rec){
   rec=rec||{};
   if(!rec.in) return "in";
   if(rec.out) return null;
-  if(!rec.lo) return "lo";
-  if(!rec.li) return "li";
+  const a=rec.autoL||{};   // an auto-filled lunch hasn't been punched yet
+  if(!rec.lo||a.lo) return "lo";
+  if(!rec.li||a.li) return "li";
   return "out";
 }
 
@@ -1048,7 +1049,7 @@ function setRec(k,rec){
 
 function punch(field){
   const rec=Object.assign({},days[selected]||{});
-  rec[field]=nowHM();
+  rec[field]=nowHM();autoLunch(rec,field);
   const j=$("f-job").value.trim(); if(j) rec.job=j;
   const p=$("f-project").value.trim(); if(p) rec.project=p;
   const em=$("f-emp").value.trim(); if(em) rec.emp=em;
@@ -1258,10 +1259,13 @@ function psRelease(){
   k.addEventListener("blur",()=>{if(!psDrag&&!psHold&&psX>0)psRelease()});
   window.addEventListener("resize",()=>{if(!psDrag&&!psHold){psBuild();psSet(0)}});
 })();
-$("skipLunch").addEventListener("click",()=>punch("out"));
+$("skipLunch").addEventListener("click",()=>{dropAutoLunch(selected);punch("out")});
+function dropAutoLunch(k){const r=Object.assign({},days[k]||{}),a=r.autoL;if(!a)return;Object.keys(a).forEach(f=>delete r[f]);delete r.autoL;setRec(k,r)}
 $("undoBtn").addEventListener("click",()=>{
   const u=lastPunch.pop();if(!u)return;
-  const rec=Object.assign({},days[u.k]||{});delete rec[u.field];setRec(u.k,rec);toast("Punch removed");
+  const rec=Object.assign({},days[u.k]||{});delete rec[u.field];
+  if(u.field==="in"&&rec.autoL){Object.keys(rec.autoL).forEach(f=>delete rec[f]);delete rec.autoL}
+  setRec(u.k,rec);toast("Punch removed");
 });
 $("todayBtn").addEventListener("click",()=>{selected=key(new Date());weekOffset=0;render()});
 // Hour / minute / AM-PM dropdowns for each time
@@ -1460,9 +1464,9 @@ function onSel(f,changed){
   const M=dec?(+m.value)*6:+m.value;
   rec[f]=String(H).padStart(2,"0")+":"+String(M).padStart(2,"0");
   $("f-"+f+"-rd").textContent=fmtRd(rec[f]);syncAp(f);
-  const other=autoLunch(rec,f);
+  const others=autoLunch(rec,f);
   setRec(selected,rec);
-  if(other)setSel(other,(days[selected]||{})[other]||"");
+  others.forEach(o=>setSel(o,(days[selected]||{})[o]||""));
 }
 // ---------- Time pop-up: type the hour and minutes on the number keyboard ----------
 var tpF=null,tpAp="",tpApUser=false;
@@ -1510,19 +1514,24 @@ $("tpOk").addEventListener("click",()=>{
   if(decOn)M=Math.min(54,Math.round(M/6)*6);
   const f=tpF,rec=Object.assign({},days[selected]||{});
   rec[f]=String(H).padStart(2,"0")+":"+String(M).padStart(2,"0");
-  const other=autoLunch(rec,f);
-  closeTimePop();setRec(selected,rec);setSel(f,rec[f]);
-  if(other)setSel(other,(days[selected]||{})[other]||"");
+  autoLunch(rec,f);
+  closeTimePop();setRec(selected,rec);
+  FIELDS.forEach(o=>setSel(o,(days[selected]||{})[o]||""));
 });
 
 // Your lunch (not crew lunch): entering one end fills the other 30 minutes away, if it's empty.
-// An auto-filled end follows later changes until it's set by hand.
+// Entering In fills Lunch out 6 hours later and Lunch in 30 minutes after that, if they're empty.
+// An auto-filled time follows later changes until it's set by hand.
 const LUNCH_PAIR={lo:["li",30],li:["lo",-30]};
 function addMin(t,d){let m=(mins(t)+d)%1440;if(m<0)m+=1440;return String(Math.floor(m/60)).padStart(2,"0")+":"+String(m%60).padStart(2,"0")}
 function autoLunch(rec,f){
   const auto=Object.assign({},rec.autoL);delete auto[f];   // this end was just set by hand
-  const pr=LUNCH_PAIR[f];let filled=null;
-  if(pr){const o=pr[0],d=pr[1];if(!rec[o]||auto[o]){rec[o]=addMin(rec[f],d);auto[o]=true;filled=o}}
+  const pr=LUNCH_PAIR[f],filled=[];
+  if(pr){const o=pr[0],d=pr[1];if(!rec[o]||auto[o]){rec[o]=addMin(rec[f],d);auto[o]=true;filled.push(o)}}
+  if(f==="in"){
+    if(!rec.lo||auto.lo){rec.lo=addMin(rec.in,360);auto.lo=true;filled.push("lo")}
+    if(!rec.li||auto.li){rec.li=addMin(rec.lo,30);auto.li=true;filled.push("li")}
+  }
   if(Object.keys(auto).length)rec.autoL=auto;else delete rec.autoL;
   return filled;
 }
