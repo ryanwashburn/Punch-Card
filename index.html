@@ -150,6 +150,13 @@ button:focus-visible,input:focus-visible,select:focus-visible{outline:2px solid 
 .ins a{color:var(--ink);font-weight:600;font-size:.88rem}
 .job label{font-size:.66rem;font-weight:700;letter-spacing:.09em;text-transform:uppercase;color:var(--muted)}
 .job input{width:100%;font:inherit;font-size:1.05rem;font-weight:600;padding:11px 12px;border:1px solid var(--rule);border-radius:4px;background:var(--soft);color:var(--ink)}
+.locwrap{position:relative;flex:1;min-width:0}
+.locwrap input{padding-right:40px!important}
+.locarrow{position:absolute;right:2px;top:50%;transform:translateY(-50%);width:36px;height:36px;border:0;background:none;color:var(--muted);display:grid;place-items:center;cursor:pointer}
+.locmenu{position:absolute;left:0;right:0;top:calc(100% + 4px);z-index:30;background:var(--card);border:1px solid var(--rule);border-radius:6px;box-shadow:0 8px 24px rgba(0,0,0,.15);max-height:260px;overflow-y:auto;padding:4px 0}
+.lm-head{font-size:.75rem;color:var(--muted);padding:8px 14px 6px}
+.lm-item{display:block;width:100%;text-align:left;border:0;background:none;font:inherit;font-size:1rem;font-weight:600;color:var(--ink);padding:12px 14px;cursor:pointer}
+.lm-item:hover,.lm-item:focus{background:var(--soft)}
 #locGps.busy svg{animation:gpsPulse 1s ease-in-out infinite}
 @keyframes gpsPulse{50%{opacity:.3}}
 .job input::placeholder{color:var(--muted);font-weight:400}
@@ -456,8 +463,7 @@ textarea#copybox{width:100%;font-family:var(--mono);font-size:.72rem;min-height:
     </div>
     <div class="job">
       <label for="f-loc">Location</label>
-      <div class="pickrow"><input type="text" id="f-loc" list="locList" placeholder="Where you're working this day" autocomplete="off" enterkeyhint="done"><button type="button" class="gear" id="locGps" aria-label="Use my current location" title="Use my current location"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="7"/><circle cx="12" cy="12" r="2.5" fill="currentColor"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3"/></svg></button></div>
-      <datalist id="locList"></datalist>
+      <div class="pickrow"><div class="locwrap"><input type="text" id="f-loc" placeholder="Where you're working this day" autocomplete="off" enterkeyhint="done" role="combobox" aria-expanded="false" aria-controls="locMenu" aria-autocomplete="list"><button type="button" class="locarrow" id="locArrow" aria-label="Show places you've worked" tabindex="-1"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg></button><div class="locmenu" id="locMenu" role="listbox" hidden></div></div><button type="button" class="gear" id="locGps" aria-label="Use my current location" title="Use my current location"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="7"/><circle cx="12" cy="12" r="2.5" fill="currentColor"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3"/></svg></button></div>
     </div>
     <div class="tawarn" id="taWarn" hidden role="status"></div>
     <div class="times">
@@ -1017,7 +1023,7 @@ function render(){
   const locEl=$("f-loc");
   const myLocs=locsFor(curProj());
   if(document.activeElement!==locEl)locEl.value=rec.loc||(isToday&&!rec.in?(myLocs[0]||""):"");
-  const ll=$("locList");ll.textContent="";myLocs.forEach(j=>{const o=document.createElement("option");o.value=j;ll.appendChild(o)});
+
   const noteEl=$("f-note");
   if(document.activeElement!==noteEl) noteEl.value=rec.note||"";
   ALLOW.forEach(a=>$("al-"+a).setAttribute("aria-pressed",String(!!rec[a])));
@@ -1357,6 +1363,30 @@ $("f-loc").addEventListener("change",e=>{
   setRec(selected,rec);if(v)toast("Location set to "+v);
 });
 $("f-loc").addEventListener("keydown",e=>{if(e.key==="Enter")e.target.blur()});
+// Places worked: the app's own dropdown (the browser's list hides entries that don't match what's typed)
+function locChoices(){const proj=curProj();let l=locsFor(proj),other=false;if(proj&&!l.length){l=locsFor("");other=true}return {l,other,proj}}
+function showLocMenu(filter){
+  const m=$("locMenu"),{l,other,proj}=locChoices(),q=(filter||"").trim().toLowerCase();
+  const items=q?l.filter(x=>x.toLowerCase().includes(q)&&x.toLowerCase()!==q):l;
+  m.textContent="";
+  const head=document.createElement("div");head.className="lm-head";
+  head.textContent=!l.length?"No places saved yet. Type one in or use the location button.":other?"Your other places (none saved on "+proj+" yet)":"Places worked"+(proj?" on "+proj:"");
+  m.appendChild(head);
+  if(l.length&&!items.length){const n=document.createElement("div");n.className="lm-head";n.textContent="No saved place matches.";m.appendChild(n)}
+  items.forEach(x=>{const b=document.createElement("button");b.type="button";b.className="lm-item";b.setAttribute("role","option");b.textContent=x;
+    b.addEventListener("pointerdown",e=>e.preventDefault());
+    b.addEventListener("click",()=>{hideLocMenu();setLoc(x);$("f-loc").blur()});m.appendChild(b)});
+  m.hidden=false;$("f-loc").setAttribute("aria-expanded","true");
+}
+function hideLocMenu(){$("locMenu").hidden=true;$("f-loc").setAttribute("aria-expanded","false")}
+$("locArrow").addEventListener("pointerdown",e=>e.preventDefault());
+$("locArrow").addEventListener("click",()=>{if(!$("locMenu").hidden){hideLocMenu();return}showLocMenu("");$("f-loc").focus()});
+$("f-loc").addEventListener("focus",()=>showLocMenu(""));
+$("f-loc").addEventListener("input",e=>showLocMenu(e.target.value));
+$("f-loc").addEventListener("blur",()=>setTimeout(hideLocMenu,150));
+$("f-loc").addEventListener("keydown",e=>{if(e.key==="Escape")hideLocMenu()});
+document.addEventListener("pointerdown",e=>{if(!e.target.closest(".locwrap"))hideLocMenu()});
+
 // Current location: GPS -> "City, ST" for this day
 function setLoc(v){const el=$("f-loc");el.value=v;el.dispatchEvent(new Event("change"))}
 async function cityFromGps(lat,lon){
