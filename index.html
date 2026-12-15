@@ -1981,12 +1981,13 @@ function fillTC(){
 }
 // The time card does no pay math: 1X / 1.5X / 2X, rates, totals and Total Amount are yours to fill in
 function recalcTC(){}
-const tcTimers={};
+var tcTimers={};
 function saveTC(id){
   if(share)return;
   clearTimeout(tcTimers[id]);
   if(id==="tclists"&&typeof publishAllShared==="function")setTimeout(publishAllShared,900);
-  tcTimers[id]=setTimeout(()=>{ls(false,"pc-tc",JSON.stringify(tcDocs));if(store){tcDocs[id]?store.save(id,tcDocs[id]):store.remove(id)}},700);
+  ls(false,"pc-tc",JSON.stringify(tcDocs));
+  tcTimers[id]=setTimeout(()=>{delete tcTimers[id];ls(false,"pc-tc",JSON.stringify(tcDocs));if(store){tcDocs[id]?store.save(id,tcDocs[id]):store.remove(id)}},700);
 }
 $("sheet").addEventListener("input",e=>{
   const i=e.target;if(!i.dataset||!i.dataset.scope)return;
@@ -2130,7 +2131,7 @@ const ADD_SPEC={
   emp:{title:"New employee",sub:"Saved names appear in the Employee name list. Phone and email are kept for your records. The other details fill in the time card's Name, Loan-out, Federal I.D. and Social Security boxes.",
     fields:[["name","Employee name","",true],["phone","Phone number","",false,"tel"],["email","Email","",false,"email"],["loanout","Loan-out","Company name, if paid through a loan-out"],["fedid","Federal I.D. #","For loan-outs"],["ssn4","Last 4 of Social Security #","Only the last 4 digits, as on the paper card",false,"numeric",4],["sig","Signature","Used on the employee signature line of the time card when you choose to",false,"sig"]]},
   job:{title:"New job title",sub:"Saved job titles appear in the Job title list. Rate, occ. code and guaranteed hours fill in the time card. Dept, dept head and approver email are kept for your records.",
-    fields:[["dept","Dept","For example Grip, Electric, Camera",true],["deptadmin","Dept timecard admin","",false,"check"],["name","Job title","",true],["defjob","Default title for this employee","",false,"check"],["depthead","Dept head"],["occ","Occ. code","Occupation code from your deal memo"],["rate","Hourly rate ($)","Used to work out 1X, 1.5X and 2X totals",false,"decimal"],["guar","Guaranteed hours","",false,"decimal"],["freq","Hiring frequency","",false,"select",["Core","Regular","Daily"]],["approver","Timecard approver email","Who approves your time card",false,"email"]]}
+    fields:[["dept","Dept","For example Grip, Electric, Camera",true],["deptadmin","Dept timecard admin (this employee)","",false,"check"],["name","Job title","",true],["defjob","Default title for this employee","",false,"check"],["depthead","Dept head"],["occ","Occ. code","Occupation code from your deal memo"],["rate","Hourly rate ($)","Used to work out 1X, 1.5X and 2X totals",false,"decimal"],["guar","Guaranteed hours","",false,"decimal"],["freq","Hiring frequency","",false,"select",["Core","Regular","Daily"]],["approver","Timecard approver email","Who approves your time card",false,"email"]]}
 };
 let addKind=null;
 // Opening with a name shows that saved item's settings to view or change; without one it adds a new item
@@ -2206,6 +2207,7 @@ function openAdd(kind,editName){
       if(mode==="check"){if(k==="defjob"){const ee=empEntry();el.checked=!!(ee&&ee.defaultJob&&ee.defaultJob.toLowerCase()===cur.name.toLowerCase())}else el.checked=!!cur[k]}
       else el.value=cur[k]||""});
   }
+  if(kind==="job"){const ee=empEntry();$("add-deptadmin").checked=!!(ee&&ee.deptadmin)}   // belongs to the person, not the title
   if(kind==="emp"&&cur&&!share)buildInviteBox(cur);
   // Viewing a shared time card: the details show, but can't be changed
   const ro=!!(share&&(share.tier==="view"||kind!=="emp"));
@@ -2322,10 +2324,12 @@ $("addForm").addEventListener("submit",e=>{
   const oldName=addEdit,renamed=!!oldName&&oldName!==entry.name;
   const arr=(lists[kind]||[]).filter(x=>x.name&&x.name.toLowerCase()!==entry.name.toLowerCase()&&!(oldName&&x.name.toLowerCase()===oldName.toLowerCase()));
   const setDefJob=!!entry.defjob;delete entry.defjob;
+  const isDeptAdmin=!!entry.deptadmin;delete entry.deptadmin;
   const devU=!!entry.devuser;delete entry.devuser;
   if(kind==="project"){const n=curEmpName();if(n){if(devU)ls(false,"pc-devemp",n);else if(devEmp().toLowerCase()===n.toLowerCase())ls(false,"pc-devemp","")}}
   if(renamed&&kind==="job")lists.emp=(lists.emp||[]).map(e=>e.defaultJob&&e.defaultJob.toLowerCase()===oldName.toLowerCase()?Object.assign({},e,{defaultJob:entry.name}):e);
   arr.push(entry);lists[kind]=arr;tcDocs.tclists=lists;saveTC("tclists");
+  if(kind==="job"){const ee=empEntry();if(isDeptAdmin||(ee&&ee.deptadmin))saveEmpDefault("deptadmin",isDeptAdmin)}
   if(setDefJob)saveEmpDefault("defaultJob",entry.name);
   else if(kind==="job"&&oldName){const ee=empEntry();if(ee&&ee.defaultJob&&ee.defaultJob.toLowerCase()===entry.name.toLowerCase())saveEmpDefault("defaultJob","")}
   // A new name carries over to every day that used the old one
@@ -2814,6 +2818,7 @@ if(!configured||typeof firebase==="undefined"){
     if(emp.ssn4&&!/^\d{4}$/.test(emp.ssn4)){msg("The Social Security box takes just the last 4 digits.");$("pf-emp-ssn4").focus();return}
     if(job.approver&&!okEmail(job.approver)){msg("That timecard approver email doesn't look right. Check it, or leave it blank.");$("pf-job-approver").focus();return}
     if(Object.keys(job).length&&!job.name){msg("Add a job title, or clear the other job fields.");$("pf-job-name").focus();return}
+    if(job.deptadmin){emp.deptadmin=true;delete job.deptadmin}
     if(job.name&&!job.dept){msg("Add the dept for your job title, for example Grip or Electric.");$("pf-job-dept").focus();return}
     if(pw.length<6){msg("Use a password with at least 6 characters.");$("pf-pass").focus();return}
     if(pw!==pw2){msg("The two passwords don't match.");$("pf-pass2").focus();return}
@@ -2869,7 +2874,7 @@ if(!configured||typeof firebase==="undefined"){
       note.textContent=snap.metadata.fromCache?"Offline, will sync when connected":(snap.metadata.hasPendingWrites?"Syncing…":"Synced");
       const remote={};snap.docs.forEach(d=>{if(/^\d{4}-\d{2}-\d{2}(~[a-z0-9-]+)?$/.test(d.id))remote[d.id]=d.data()});
       const remoteIds=new Set(snap.docs.map(d=>d.id));
-      snap.docs.forEach(d=>{if(d.id.indexOf("tc")===0)tcDocs[d.id]=Object.assign({},d.data())});
+      snap.docs.forEach(d=>{if(d.id.indexOf("tc")===0&&!(typeof tcTimers!=="undefined"&&tcTimers[d.id]))tcDocs[d.id]=Object.assign({},d.data())});
       // A crew member's days and time card weeks carry their name tag, so a shared time card can find them
       const tag=(k,v)=>{const m=k.match(/~([a-z0-9-]+)$/);return m?Object.assign({},v,{sh:m[1]}):v};
       if(!store){
