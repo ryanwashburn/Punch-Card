@@ -6,15 +6,22 @@ service cloud.firestore {
     function gp(uid) { return /databases/$(database)/documents/users/$(uid)/grants/$(request.auth.uid); }
     function hasGrant(uid) { return signedIn() && exists(gp(uid)); }
     function grant(uid) { return get(gp(uid)).data; }
+    function coAdmin(uid) { return hasGrant(uid) && grant(uid).tier == 'admin'; }
     function inv(id) { return get(/databases/$(database)/documents/invites/$(id)).data; }
     match /users/{userId}/{document=**} {
       allow read, write: if signedIn() && request.auth.uid == userId;
     }
     match /users/{userId}/days/{docId} {
       allow read: if hasGrant(userId) && resource.data.sh == grant(userId).slug;
+      allow read, delete: if coAdmin(userId) && resource.data.pj == grant(userId).pslug;
+      allow create: if coAdmin(userId) && request.resource.data.pj == grant(userId).pslug
+        && docId.matches('[0-9]{4}-[0-9]{2}-[0-9]{2}~[a-z0-9-]+');
+      allow update: if coAdmin(userId) && resource.data.pj == grant(userId).pslug
+        && request.resource.data.pj == grant(userId).pslug;
     }
-    match /users/{userId}/shared/{empSlug} {
-      allow read: if hasGrant(userId) && grant(userId).slug == empSlug;
+    match /users/{userId}/shared/{docId} {
+      allow read: if hasGrant(userId) && grant(userId).slug == docId;
+      allow write: if coAdmin(userId) && docId == 'p~' + grant(userId).pslug;
     }
     match /users/{userId}/changes/{cid} {
       allow read: if hasGrant(userId) && resource.data.by == request.auth.uid;
@@ -32,7 +39,8 @@ service cloud.firestore {
         && inv(request.resource.data.invite).adminUid == userId
         && inv(request.resource.data.invite).email == myEmail()
         && inv(request.resource.data.invite).slug == request.resource.data.slug
-        && inv(request.resource.data.invite).tier == request.resource.data.tier;
+        && inv(request.resource.data.invite).tier == request.resource.data.tier
+        && inv(request.resource.data.invite).get('pslug', '') == request.resource.data.get('pslug', '');
     }
     match /invites/{inviteId} {
       allow create: if signedIn() && request.resource.data.adminUid == request.auth.uid
