@@ -7,22 +7,57 @@ service cloud.firestore {
     function hasGrant(uid) { return signedIn() && exists(gp(uid)); }
     function grant(uid) { return get(gp(uid)).data; }
     function coAdmin(uid) { return hasGrant(uid) && grant(uid).tier == 'admin'; }
+    function pv(uid, scope, k, d) { return grant(uid).get('perms', {}).get(scope, {}).get(k, d); }
+    function canC(uid, k) { return pv(uid, 'crew', k, 'edit') == 'edit'; }
+    function canA(uid, k) { return pv(uid, 'admin', k, 'off') == 'edit'; }
+    function adminShared(uid) { return grant(uid).get('perms', {}).get('admin', {}).values().hasAny(['view', 'edit']); }
+    function crewKeys(uid) { return ['emp', 'project', 'job', 'sh', 'pj']
+      + (canC(uid, 'punch') ? ['in', 'lo', 'li', 'out', 'autoL', 'grace', 'graceNo'] : [])
+      + (canC(uid, 'crewt') ? ['cc', 'clo', 'cli', 'cbo', 'cw'] : [])
+      + (canC(uid, 'travel') ? ['trA', 'trB', 'trDir', 'tr2'] : [])
+      + (canC(uid, 'locnote') ? ['loc', 'note'] : [])
+      + (canC(uid, 'allow') ? ['car', 'kit', 'cell', 'pd'] : []); }
+    function adminKeys(uid) { return ['emp', 'project', 'job', 'pa']
+      + (canA(uid, 'punch') ? ['in', 'lo', 'li', 'out', 'autoL', 'grace', 'graceNo'] : [])
+      + (canA(uid, 'crewt') ? ['cc', 'clo', 'cli', 'cbo', 'cw', 'trA', 'trB', 'trDir', 'tr2'] : [])
+      + (canA(uid, 'locnote') ? ['loc', 'note'] : [])
+      + (canA(uid, 'allow') ? ['car', 'kit', 'cell', 'pd'] : []); }
     function inv(id) { return get(/databases/$(database)/documents/invites/$(id)).data; }
+
     match /users/{userId}/{document=**} {
       allow read, write: if signedIn() && request.auth.uid == userId;
     }
+
     match /users/{userId}/days/{docId} {
+      // A crew member reads their own tagged days
       allow read: if hasGrant(userId) && resource.data.sh == grant(userId).slug;
-      allow read, delete: if coAdmin(userId) && resource.data.pj == grant(userId).pslug;
-      allow create: if coAdmin(userId) && request.resource.data.pj == grant(userId).pslug
-        && docId.matches('[0-9]{4}-[0-9]{2}-[0-9]{2}~[a-z0-9-]+');
-      allow update: if coAdmin(userId) && resource.data.pj == grant(userId).pslug
-        && request.resource.data.pj == grant(userId).pslug;
+      // A co-admin: the crew on their project
+      allow read: if coAdmin(userId) && resource.data.pj == grant(userId).pslug;
+      allow create: if coAdmin(userId) && request.resource.data.pj == grant(userId).pslug && (
+        (docId.matches('[0-9]{4}-[0-9]{2}-[0-9]{2}~[a-z0-9-]+') && request.resource.data.keys().hasOnly(crewKeys(userId)))
+        || (docId.matches('tc-[0-9]{4}-[0-9]{2}-[0-9]{2}~[a-z0-9-]+') && canC(userId, 'sheet')));
+      allow update: if coAdmin(userId) && resource.data.pj == grant(userId).pslug && request.resource.data.pj == grant(userId).pslug && (
+        docId.matches('tc-.*') ? canC(userId, 'sheet')
+        : request.resource.data.diff(resource.data).affectedKeys().hasOnly(crewKeys(userId)));
+      allow delete: if coAdmin(userId) && resource.data.pj == grant(userId).pslug && canC(userId, 'punch');
+      // A co-admin: the admin's own records on that project, only what the admin shared
+      allow read: if coAdmin(userId) && resource.data.pa == grant(userId).pslug && adminShared(userId);
+      allow create: if coAdmin(userId) && request.resource.data.pa == grant(userId).pslug && (
+        (docId.matches('[0-9]{4}-[0-9]{2}-[0-9]{2}') && request.resource.data.keys().hasOnly(adminKeys(userId)))
+        || (docId.matches('tc-[0-9]{4}-[0-9]{2}-[0-9]{2}') && canA(userId, 'sheet')));
+      allow update: if coAdmin(userId) && resource.data.pa == grant(userId).pslug && request.resource.data.pa == grant(userId).pslug && (
+        docId.matches('tc-.*') ? canA(userId, 'sheet')
+        : request.resource.data.diff(resource.data).affectedKeys().hasOnly(adminKeys(userId)));
     }
+
     match /users/{userId}/shared/{docId} {
       allow read: if hasGrant(userId) && grant(userId).slug == docId;
       allow write: if coAdmin(userId) && docId == 'p~' + grant(userId).pslug;
+      allow write: if coAdmin(userId) && canC(userId, 'invite') && !docId.matches('p~.*')
+        && request.resource.data.pj == grant(userId).pslug
+        && (resource == null || resource.data.pj == grant(userId).pslug);
     }
+
     match /users/{userId}/changes/{cid} {
       allow read: if hasGrant(userId) && resource.data.by == request.auth.uid;
       allow create, update: if hasGrant(userId) && grant(userId).tier == 'approve'
@@ -32,27 +67,50 @@ service cloud.firestore {
         && cid == request.auth.uid + '_' + request.resource.data.key
         && (request.resource.data.key == 'emp' || request.resource.data.key.matches('[0-9]{4}-[0-9]{2}-[0-9]{2}~' + grant(userId).slug))
         && (resource == null || resource.data.by == request.auth.uid);
+      allow read: if coAdmin(userId) && pv(userId, 'crew', 'approve', 'edit') != 'off' && resource.data.pj == grant(userId).pslug;
+      allow update: if coAdmin(userId) && canC(userId, 'approve') && resource.data.pj == grant(userId).pslug
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status', 'decided'])
+        && request.resource.data.status in ['approved', 'rejected'];
     }
+
     match /users/{userId}/grants/{gid} {
       allow read, delete: if signedIn() && request.auth.uid == gid;
+      allow delete: if coAdmin(userId) && canC(userId, 'invite') && resource.data.tier in ['view', 'approve']
+        && resource.data.pj == grant(userId).pslug;
       allow create: if signedIn() && request.auth.uid == gid && request.auth.token.email_verified == true
         && inv(request.resource.data.invite).adminUid == userId
         && inv(request.resource.data.invite).email == myEmail()
         && inv(request.resource.data.invite).slug == request.resource.data.slug
         && inv(request.resource.data.invite).tier == request.resource.data.tier
-        && inv(request.resource.data.invite).get('pslug', '') == request.resource.data.get('pslug', '');
+        && inv(request.resource.data.invite).get('pslug', '') == request.resource.data.get('pslug', '')
+        && inv(request.resource.data.invite).get('pj', '') == request.resource.data.get('pj', '')
+        && inv(request.resource.data.invite).get('perms', {}) == request.resource.data.get('perms', {});
     }
+
     match /invites/{inviteId} {
       allow create: if signedIn() && request.resource.data.adminUid == request.auth.uid
         && inviteId == request.auth.uid + '_' + request.resource.data.slug;
+      // A co-admin invites crew for the admin, on their project only
+      allow create: if signedIn() && coAdmin(request.resource.data.adminUid) && canC(request.resource.data.adminUid, 'invite')
+        && request.resource.data.tier in ['view', 'approve']
+        && request.resource.data.pj == grant(request.resource.data.adminUid).pslug
+        && inviteId == request.resource.data.adminUid + '_' + request.resource.data.slug;
       allow read: if signedIn() && (resource.data.adminUid == request.auth.uid || resource.data.email == myEmail());
+      allow read: if signedIn() && coAdmin(resource.data.adminUid) && pv(resource.data.adminUid, 'crew', 'invite', 'edit') != 'off'
+        && resource.data.pj == grant(resource.data.adminUid).pslug;
       allow update: if signedIn() && (
         (resource.data.adminUid == request.auth.uid && request.resource.data.adminUid == request.auth.uid)
         || (resource.data.email == myEmail()
             && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status', 'inviteeUid'])
             && request.resource.data.status in ['accepted', 'declined']
             && request.resource.data.inviteeUid == request.auth.uid));
+      allow update: if signedIn() && coAdmin(resource.data.adminUid) && canC(resource.data.adminUid, 'invite')
+        && resource.data.tier in ['view', 'approve'] && request.resource.data.tier in ['view', 'approve']
+        && resource.data.pj == grant(resource.data.adminUid).pslug && request.resource.data.pj == resource.data.pj
+        && request.resource.data.adminUid == resource.data.adminUid;
       allow delete: if signedIn() && resource.data.adminUid == request.auth.uid;
+      allow delete: if signedIn() && coAdmin(resource.data.adminUid) && canC(resource.data.adminUid, 'invite')
+        && resource.data.tier in ['view', 'approve'] && resource.data.pj == grant(resource.data.adminUid).pslug;
     }
   }
 }

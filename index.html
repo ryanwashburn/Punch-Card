@@ -211,6 +211,32 @@ tr.nrow td{border-top:0;padding-top:0;font-family:var(--body);font-size:.8rem;co
 .sharebar{display:flex;align-items:center;gap:10px;background:#fff6d6;border:1px solid #e8cf73;color:#4a3a00;border-radius:8px;padding:10px 12px;margin:0 0 12px;font-size:.9rem;font-weight:600}
 .sharebar #shareTxt{flex:1}
 .sharebar button{appearance:none;border:1.5px solid #4a3a00;background:transparent;color:#4a3a00;font:inherit;font-size:.85rem;font-weight:700;padding:7px 10px;border-radius:6px;cursor:pointer;white-space:nowrap}
+#privView{padding:16px}
+.priv{max-width:520px;margin:0 auto}
+.priv h2{font-family:var(--display);font-weight:800;margin:8px 0 2px}
+.priv-who{font-size:.9rem;color:var(--muted);margin:0 0 12px}
+.scope{display:flex;background:#e3e9ee;border-radius:10px;padding:3px;margin:0 0 6px}
+.scope button{flex:1;appearance:none;border:0;background:transparent;border-radius:8px;padding:10px 6px;font:inherit;font-size:.95rem;font-weight:700;color:#4a5866;cursor:pointer}
+.scope button.on{background:#fff;color:#16202a;box-shadow:0 1px 3px rgba(0,0,0,.12)}
+.scope-hint{font-size:.82rem;color:var(--muted);margin:0 2px 12px;min-height:2.2em}
+.pv-presets{display:flex;gap:6px;margin:0 0 12px}
+.pv-presets button{flex:1;appearance:none;font:inherit;font-size:.82rem;font-weight:600;padding:8px 4px;border-radius:6px;border:1px solid var(--rule);background:var(--card);color:var(--ink);cursor:pointer}
+.pv-sec{background:var(--card);border:1px solid var(--rule);border-radius:10px;margin:0 0 10px;overflow:hidden}
+.pv-sh{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:9px 10px;background:var(--soft);font-size:.72rem;letter-spacing:.08em;text-transform:uppercase;color:var(--muted);font-weight:700}
+.pv-row{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:9px 10px;border-top:1px solid var(--rule)}
+.pv-lab{font-size:.9rem;line-height:1.25}
+.pv-lab small{display:block;font-size:.75rem;color:var(--muted)}
+.seg{display:inline-flex;border:1px solid #c8d2da;border-radius:999px;overflow:hidden;flex:none}
+.seg button{appearance:none;border:0;background:#fff;font:inherit;font-size:.75rem;font-weight:600;padding:7px 10px;color:#4a5866;cursor:pointer}
+.seg button+button{border-left:1px solid #c8d2da}
+.seg button:disabled{color:#c2cad1;cursor:default}
+.seg button.on[data-v=off]{background:#5b6b78;color:#fff}
+.seg button.on[data-v=view]{background:#e3f0fa;color:#0b4f86}
+.seg button.on[data-v=edit]{background:var(--go);color:#fff}
+.pv-sh .seg button{font-size:.68rem;padding:4px 8px}
+.pv-save{width:100%;margin-top:6px;appearance:none;background:var(--go);color:var(--go-ink);border:0;border-radius:8px;padding:13px;font:inherit;font-size:1rem;font-weight:700;cursor:pointer}
+.pv-revoke{width:100%;margin-top:8px;appearance:none;background:transparent;color:#a32020;border:1.5px solid #a32020;border-radius:8px;padding:12px;font:inherit;font-size:.95rem;font-weight:700;cursor:pointer}
+.pv-note{font-size:.78rem;color:var(--muted);margin:8px 2px 0;text-align:center}
 .redlight{background:rgba(5,5,8,.82);z-index:70}
 .rl-box{width:min(340px,100%);background:#16181b;border:2px solid #2c2f34;border-radius:14px;padding:22px 20px 18px;color:#f3f3f3;text-align:center;box-shadow:0 20px 60px rgba(0,0,0,.6)}
 .rl-lamp{position:relative;width:120px;margin:0 auto 14px}
@@ -276,6 +302,7 @@ body.ro .tbtn,body.ro .chip,body.ro #slots select,body.ro #graceChk{pointer-even
 body.ro .tbtn{background:transparent}
 body.shared #copyC,body.shared #tcReset{display:none!important}
 body.shared.coadmin #copyC{display:block!important}
+.permoff{display:none!important}
 .modal-box.tpbox{max-width:360px;width:calc(100% - 24px);border-top:0;border-radius:14px;gap:0}
 .modal-box .tp-apb{width:56px;height:32px;padding:0;border-radius:999px;border:1.5px solid var(--rule);background:var(--card);color:var(--ink);font-size:.85rem}
 .modal-box .tp-apb[aria-pressed="true"]{background:var(--go);border-color:var(--go);color:var(--go-ink)}
@@ -755,6 +782,20 @@ textarea#copybox{width:100%;font-family:var(--mono);font-size:.72rem;min-height:
   </form>
 </section>
 
+<section id="privView" hidden aria-labelledby="privTitle">
+  <div class="priv">
+    <button type="button" class="tc-back" id="privBack">‹ Back to project</button>
+    <h2 id="privTitle">Privileges</h2>
+    <p class="priv-who" id="privWho"></p>
+    <div class="scope" role="group" aria-label="Whose records"><button type="button" data-s="admin" aria-pressed="false">Admin</button><button type="button" data-s="crew" aria-pressed="true" class="on">Crew</button></div>
+    <p class="scope-hint" id="privHint"></p>
+    <div class="pv-presets"><button type="button" data-all="edit">All edit</button><button type="button" data-all="view">All view</button><button type="button" data-all="off">All off</button></div>
+    <div id="privSecs"></div>
+    <button type="button" class="pv-save" id="privSave">Save privileges</button>
+    <button type="button" class="pv-revoke" id="privRevoke">Revoke co-admin access</button>
+    <p class="pv-note" id="privNote"></p>
+  </div>
+</section>
 <section id="apprView" hidden aria-labelledby="apprTitle">
   <div class="appr">
     <button type="button" class="tc-back" id="apprBack">‹ Back to Punch Card</button>
@@ -963,7 +1004,44 @@ function ls(get,k,v){try{ if(get) return localStorage.getItem(k);
 var share=null;        // {adminUid, slug, emp, tier, adminName, inviteId} while viewing someone else's records
 var myChanges={};      // changes you've sent to the admin whose records you're viewing
 var proposeChange=function(){};
+var coPending={},coRaw={},coCanSave=null,ownInvitesBak=null;
+function coScope(){return sameName(curEmp,selfEmp)?"admin":"crew"}
+function coPerm(k,scope){return share&&share.tier==="admin"?permOf(share.perms,scope||coScope(),k):"edit"}
 var pendingIn={};      // changes crew have sent you, waiting for approval
+// ---------- Co-admin privileges: Off / View / Edit for each item, separately for the admin's own records and the crew ----------
+const PERM_DEF={
+  admin:[["Your times",[["punch","Your punches","In, Lunch, Back in, Wrap"],["crewt","Your crew and travel times",""],["locnote","Your location and notes",""],["allow","Your Car, Kit, Cell, Per diem",""]]],
+    ["Your details",[["ephone","Your phone",""],["eemail","Your email",""],["eloan","Your loan-out and Federal I.D.",""],["essn","Your last 4 of SSN",""],["esig","Your signature",""]]],
+    ["Your job title",[["jtitle","Title, dept, dept head",""],["jrate","Your rates and guaranteed hours",""],["jinv","Your car and kit inventory",""]]],
+    ["Your time cards",[["sheet","Your time card sheet","Hand edits on your weekly card"],["send","Send and export your time cards",""]]]],
+  crew:[["Times",[["punch","Punches","In, Lunch, Back in, Wrap"],["crewt","Crew times","Call, crew lunch, camera wrap"],["travel","Travel time",""],["locnote","Location and notes",""],["allow","Car, Kit, Cell, Per diem","Daily allowances"]]],
+    ["Employee details",[["ename","Name","Always visible so they can find people"],["ephone","Phone",""],["eemail","Email",""],["eloan","Loan-out and Federal I.D.",""],["essn","Last 4 of SSN",""],["esig","Signature",""]]],
+    ["Job titles",[["jtitle","Title, dept, dept head",""],["jrate","Rates and guaranteed hours","Hourly rate, kit and phone rental"],["jinv","Car and kit inventory",""]]],
+    ["Project",[["project","Project details","Production company, contacts"]]],
+    ["Time cards",[["sheet","Time card sheet","Hand edits on the weekly card"],["send","Send and export time cards",""]]],
+    ["Crew access",[["invite","Invite crew","Send view-only or approval invites"],["approve","Approve crew changes","Red light and approvals sheet"],["addemp","Add new employees",""]]]]
+};
+function defaultPerms(){const o={admin:{},crew:{}};PERM_DEF.admin.forEach(([,r])=>r.forEach(([k])=>o.admin[k]="off"));PERM_DEF.crew.forEach(([,r])=>r.forEach(([k])=>o.crew[k]="edit"));o.crew.essn="off";return o}
+function permOf(perms,scope,k){const d=defaultPerms();return ((perms||{})[scope]||{})[k]||d[scope][k]||"off"}
+// Which saved fields each item covers
+const DAY_FIELDS={punch:["in","lo","li","out","autoL","grace","graceNo"],crewt:["cc","clo","cli","cbo","cw"],travel:["trA","trB","trDir","tr2"],locnote:["loc","note"],allow:["car","kit","cell","pd"]};
+const EMP_FIELDS={ename:["name"],ephone:["phone"],eemail:["email"],eloan:["loanout","fedid"],essn:["ssn4"],esig:["sig"],jtitle:["defaultJob","deptadmin"]};
+const JOB_FIELDS={jtitle:["name","dept","depthead","occ","freq","approver"],jrate:["rate","guar","phone","pd"],jinv:["car"]};
+// On the admin side, "crew and travel times" is one item
+function dayGroup(f,scope){for(const g in DAY_FIELDS)if(DAY_FIELDS[g].includes(f))return scope==="admin"&&g==="travel"?"crewt":g;return null}
+// Keep only what the permissions allow to be seen; kit splits into rental (rates) and inventory
+function filterEntry(e,scope,perms,map){
+  if(!e)return e;const o={};
+  Object.keys(e).forEach(k=>{
+    if(k==="name"){o.name=e.name;return}
+    if(k==="kit"){const r=permOf(perms,scope,"jrate"),iv=permOf(perms,scope,"jinv");if(r==="off"&&iv==="off")return;const kk={};
+      if(r!=="off"){if(e.kit.rate!=null)kk.rate=e.kit.rate;if(e.kit.per)kk.per=e.kit.per}if(iv!=="off"&&e.kit.items)kk.items=e.kit.items;o.kit=kk;return}
+    let g=null;for(const x in map)if(map[x].includes(k))g=x;
+    if(!g){if(map===EMP_FIELDS&&(k==="car"||k==="phone"||k==="pd"))return;o[k]=e[k];return}   // unlisted fields (like a project's) follow the item they're shown under
+    if(permOf(perms,scope,g)!=="off")o[k]=e[k];
+  });return o;
+}
+function filterDay(r,scope,perms){if(!r)return r;const o={};Object.keys(r).forEach(k=>{const g=dayGroup(k,scope);if(!g||permOf(perms,scope,g)!=="off")o[k]=r[k]});return o}
 // "Mon, Dec 14" for a day change, "your details" for the employee page
 function changeWhen(c,you){if(c.key==="emp")return you?"your details":"their details";const d=fromKey(c.key.slice(0,10));return DOW[d.getDay()]+", "+MON[d.getMonth()]+" "+d.getDate()}
 var cloud=null;        // {fsdb, user} once signed in
@@ -1107,10 +1185,11 @@ function fillPick(id,kind,cur){
   const add=(v,t,dis)=>{const o=document.createElement("option");o.value=v;o.textContent=t;if(dis)o.disabled=true;s.appendChild(o)};
   add("","Choose "+(/^[aeiou]/i.test(PICK_LABEL[kind])?"an ":"a ")+PICK_LABEL[kind]);
   let list=namesFor(kind);if(cur&&!list.some(n=>n.toLowerCase()===cur.toLowerCase()))list.unshift(cur);
-  if(kind==="emp"&&share&&share.tier==="admin")list=list.filter(n=>!sameName(n,selfEmp));   // a co-admin manages the crew, not the admin
+  if(kind==="emp"&&share&&share.tier==="admin"&&!share.hasAdmin)list=list.filter(n=>!sameName(n,selfEmp));   // the admin is listed only when they've shared something of their own
   list.forEach(n=>add(n,n));
   add("__sep","──────────",true);
-  add("__new","+ Add new "+PICK_LABEL[kind]+"…");
+  const coNo=share&&share.tier==="admin"&&((kind==="emp"&&coPerm("addemp","crew")!=="edit")||(kind==="job"&&coPerm("jtitle","crew")!=="edit"));
+  if(!coNo)add("__new","+ Add new "+PICK_LABEL[kind]+"…");
   s.value=cur||"";
 }
 function nextField(rec){
@@ -1156,6 +1235,7 @@ function taText(t){
 function showTA(t){$("taBody").textContent=taText(t);$("taModal").hidden=false;$("taOk").focus()}
 function setRec(k,rec){
   if(roBlock()){render();return}
+  if(share&&share.tier==="admin"&&coCanSave&&!coCanSave(storeKey(k,curEmp),rec)){render();return}
   const taBefore=taFor(k);
   // Lunch moved out of the grace window: forget any earlier answer so it can be asked again
   if(rec.graceNo&&!graceWin(rec)){rec=Object.assign({},rec);delete rec.graceNo;graceAsked.delete(k)}
@@ -1192,10 +1272,27 @@ function applyRO(){
   ["f-project","f-emp","f-job"].forEach(id=>{const e=$(id);if(e)e.disabled=!!share&&!(co&&id!=="f-project")});
   document.body.classList.toggle("coadmin",co);
   const sb=$("shareBar");sb.hidden=!share;
+  applyCoPerms();
   if(share){const n=Object.values(myChanges).filter(c=>c.status==="pending").length;
     $("shareTxt").textContent=co?"Managing "+(share.adminName||"your admin")+"'s "+share.project+" crew · Co-admin":
       (share.adminName||"Your admin")+"'s records for "+share.emp+(ro?" · View only":" · Changes need approval")+(n?" · "+n+" waiting":"")}
 }
+function applyCoPerms(){
+  const co=!!(share&&share.tier==="admin");
+  const lvl=g=>co?coPerm(g):"edit",sc=co?coScope():"crew";
+  const setSlot=(f,g)=>{const s=$("slot-"+f),b=$("f-"+f+"-btn");if(!s)return;const v=lvl(g);s.classList.toggle("permoff",v==="off");if(b)b.disabled=v!=="edit"};
+  FIELDS.forEach(f=>setSlot(f,"punch"));CREW.forEach(f=>setSlot(f,"crewt"));
+  const tv=lvl(sc==="admin"?"crewt":"travel");const tb=$("travBlk");if(tb){tb.classList.toggle("permoff",tv==="off");tb.querySelectorAll("select,button").forEach(e=>{e.disabled=tv!=="edit"})}
+  const pe=lvl("punch")==="edit";["pSlide","skipLunch","undoBtn"].forEach(id=>{const e=$(id);if(e)e.style.display=pe?"":"none"});
+  if($("graceChk"))$("graceChk").disabled=co&&!pe;
+  const ln=lvl("locnote");["f-loc","f-note"].forEach(id=>{const e=$(id);if(!e)return;const box=e.closest(".job,.notes");if(box&&id==="f-loc")box.classList.toggle("permoff",ln==="off");if(id==="f-note"&&box)box.classList.toggle("permoff",ln==="off");if(co)e.readOnly=ln!=="edit"});
+  if($("locGps"))$("locGps").classList.toggle("permoff",co&&ln!=="edit");
+  const al=lvl("allow");const ab=document.querySelector(".allow");if(ab){ab.classList.toggle("permoff",al==="off");ab.querySelectorAll(".chip").forEach(c=>{c.disabled=co&&al!=="edit"})}
+  const sd=lvl("send");if($("exportBtn"))$("exportBtn").classList.toggle("permoff",co&&sd==="off");
+  ["tcSend","tcPdf"].forEach(id=>{const e=$(id);if(e)e.classList.toggle("permoff",co&&sd!=="edit")});
+}
+// The screen is redrawn often (switching people, new data): check privileges every time
+var __render0=render;render=function(){__render0.apply(this,arguments);applyCoPerms()};
 function render(){
   const today=key(new Date());
   const isToday=selected===today;
@@ -1981,14 +2078,17 @@ function fillTC(){
   });
   recalcTC();
   applySig();
-  if(share)document.querySelectorAll("#sheet input,#sheet textarea").forEach(i=>{i.readOnly=true});
+  if(share){const can=share.tier==="admin"&&coPerm("sheet")==="edit";document.querySelectorAll("#sheet input,#sheet textarea").forEach(i=>{i.readOnly=!can})}
   $("tcHint").textContent="Week ending "+comp["h-weekend"]+", filled in with only what you entered, plus each day's total hours. Tap any box to type in it; your changes are saved.";
 }
 // The time card does no pay math: 1X / 1.5X / 2X, rates, totals and Total Amount are yours to fill in
 function recalcTC(){}
 var tcTimers={};
 function saveTC(id){
-  if(share){if(share.tier==="admin"&&id==="tclists"&&share.publish){clearTimeout(tcTimers[id]);tcTimers[id]=setTimeout(()=>{delete tcTimers[id];share.publish()},700)}return}
+  if(share){
+    if(share.tier==="admin"&&id==="tclists"&&share.publish){clearTimeout(tcTimers[id]);tcTimers[id]=setTimeout(()=>{delete tcTimers[id];share.publish()},700)}
+    else if(share.tier==="admin"&&/^tc-\d{4}-/.test(id)&&store){clearTimeout(tcTimers[id]);tcTimers[id]=setTimeout(()=>{delete tcTimers[id];if(tcDocs[id])store.save(id,tcDocs[id])},700)}
+    return}
   clearTimeout(tcTimers[id]);
   if(id==="tclists"&&typeof publishAllShared==="function")setTimeout(publishAllShared,900);
   ls(false,"pc-tc",JSON.stringify(tcDocs));
@@ -2213,15 +2313,31 @@ function openAdd(kind,editName){
       else el.value=cur[k]||""});
   }
   if(kind==="job"){const ee=empEntry();$("add-deptadmin").checked=!!(ee&&ee.deptadmin)}   // belongs to the person, not the title
-  if(kind==="emp"&&cur&&!share)buildInviteBox(cur);
+  if(kind==="emp"&&cur&&(!share||(share.tier==="admin"&&coPerm("invite","crew")!=="off"&&!sameName(cur.name,selfEmp))))buildInviteBox(cur);
   if(kind==="project"&&cur&&!share)buildCoAdminBox(cur);
   // Viewing a shared time card: the details show, but can't be changed
   const ro=!!(share&&(share.tier==="view"||(share.tier==="approve"&&kind!=="emp")));
   document.querySelectorAll("#addForm input,#addForm select,#addForm textarea").forEach(e=>{e.disabled=ro});
-  if(share&&share.tier==="admin"&&kind==="project"&&cur)$("add-name").disabled=true;   // a co-admin can't rename the project they manage
+  if(share&&share.tier==="admin"){
+    const P=share.perms;let editable=false;
+    const crewJob=n=>Object.values(allDays).some(r=>r&&r.job&&sameName(r.job,n)&&r.emp&&!sameName(r.emp,selfEmp));
+    const scope=kind==="emp"?(cur&&sameName(cur.name,selfEmp)?"admin":"crew"):kind==="job"?(cur&&!crewJob(cur.name)?"admin":"crew"):"crew";
+    sp.fields.forEach(([k,,,,mode])=>{const el=$("add-"+k);if(!el)return;const fld=el.closest(".fld");let g=null;
+      if(kind==="project")g="project";
+      else{const map=kind==="emp"?EMP_FIELDS:JOB_FIELDS;for(const x in map)if(map[x].includes(k))g=x;if(kind==="job"&&(k==="defjob"||k==="deptadmin"))g="jtitle";if(kind==="emp"&&k==="name")g="ename"}
+      const v=g==="ename"?(!cur&&permOf(P,"crew","addemp")==="edit"?"edit":"view"):g?permOf(P,scope,g):"edit";
+      if(fld)fld.classList.toggle("permoff",v==="off");el.disabled=v!=="edit";if(v==="edit")editable=true});
+    if(cur)$("add-name").disabled=true;   // names identify people and records, so they aren't renamed here
+    if(kind==="emp"&&$("add-sigbtn")){const v=permOf(P,scope,"esig");$("add-sigbtn").disabled=v!=="edit";if($("add-sigdel"))$("add-sigdel").disabled=v!=="edit"}
+    if(kind==="job"){const inv=permOf(P,scope,"jinv"),rt=permOf(P,scope,"jrate");
+      $("xCar").classList.toggle("permoff",inv==="off");$("xKit").classList.toggle("permoff",inv==="off"&&rt==="off");$("xPhone").classList.toggle("permoff",rt==="off");$("xPd").classList.toggle("permoff",rt==="off");
+      if(inv==="edit"||rt==="edit")editable=true}
+    if(!cur&&kind==="emp")editable=permOf(P,"crew","addemp")==="edit";
+    $("addSave").hidden=!editable;$("addCancel").textContent=editable?"Cancel":"Close";
+  }else document.querySelectorAll("#addForm .permoff").forEach(e=>e.classList.remove("permoff"));
   if(share&&share.tier==="approve"&&!ro){$("add-name").disabled=true;$("addSave").textContent="Send for approval";$("addTitle").textContent="Your details";$("addSub").textContent="Changes go to "+share.adminName+" to approve."}
   document.querySelectorAll("#addForm .sigbtn,#addForm #add-sigdel,#xBoxes button").forEach(e=>{e.disabled=ro});
-  $("addSave").hidden=ro;$("addCancel").textContent=ro?"Close":"Cancel";
+  if(!(share&&share.tier==="admin")){$("addSave").hidden=ro;$("addCancel").textContent=ro?"Close":"Cancel"}
   if(ro){$("addTitle").textContent={emp:"Your details",job:"Your job",project:"The project"}[kind]||$("addTitle").textContent;$("addSub").textContent="Shared by "+share.adminName+". "+(share.tier==="view"?"View only: ask them to make changes.":"Ask them to change this.")}
   $("pcView").hidden=true;$("addView").hidden=false;window.scrollTo(0,0);
   if(!ro)setTimeout(()=>$("add-name").focus(),50);
@@ -2254,8 +2370,60 @@ function buildInviteBox(emp){
   send.addEventListener("click",()=>sendInvite(emp));
   again.addEventListener("click",()=>{const iv=adminInvites[s];if(iv)openInviteEmail(iv)});
   rm.addEventListener("click",()=>removeInvite(s));
+  if(share&&share.tier==="admin"&&coPerm("invite","crew")!=="edit"){[send,again,rm,ie,st].forEach(x=>{x.disabled=true});p.textContent="You can see who has access, but only "+share.adminName+" or a co-admin with Edit can change it."}
   updInviteBox(s);
 }
+// The project an employee is on (their latest day), so a co-admin of that project can manage their invite
+// The project a time card week belongs to: the project on that person's days that week
+function weekProj(id){
+  const m=id.match(/^tc-(\d{4}-\d{2}-\d{2})(?:~([a-z0-9-]+))?$/);if(!m)return "";
+  const start=fromKey(m[1]);
+  for(let i=0;i<7;i++){const d=new Date(start);d.setDate(start.getDate()+i);const k=key(d)+(m[2]?"~"+m[2]:"");const r=allDays[k];if(r&&r.project)return slug(r.project)}
+  return "";
+}
+function empProject(name){let best="",bk="";Object.keys(allDays).forEach(k=>{const r=allDays[k];if(r&&r.project&&r.emp&&sameName(r.emp,name)&&k>bk){bk=k;best=r.project}});return best?slug(best):""}
+var privSlug=null,privScope="crew",privVals=null;
+function openPrivileges(s){
+  const iv=adminInvites[s];if(!iv)return;privSlug=s;privScope="crew";
+  privVals=JSON.parse(JSON.stringify(iv.perms||defaultPerms()));const d=defaultPerms();["admin","crew"].forEach(sc=>{privVals[sc]=Object.assign({},d[sc],privVals[sc]||{})});
+  $("privWho").textContent=iv.email+(iv.status==="accepted"?"":" (hasn't accepted yet)")+" · co-admin for your "+iv.project+" crew";
+  $("privNote").textContent="Changes apply as soon as they're saved.";$("privRevoke").textContent="Revoke co-admin access";$("privRevoke").dataset.armed="";
+  drawPrivileges();onlyView("privView");
+}
+function drawPrivileges(){
+  const box=$("privSecs");box.textContent="";
+  document.querySelectorAll("#privView .scope button").forEach(b=>{const on=b.dataset.s===privScope;b.classList.toggle("on",on);b.setAttribute("aria-pressed",String(on))});
+  $("privHint").textContent=privScope==="admin"?"What they can do with your own times and details. Off by default: your records stay private until you turn something on.":"What they can do with the rest of the crew you keep on this project. Edit by default: the same rights you have.";
+  const mkSeg=(v,label,onPick,noOff)=>{const d=document.createElement("div");d.className="seg";d.setAttribute("role","group");d.setAttribute("aria-label",label);
+    [["off","Off"],["view","View"],["edit","Edit"]].forEach(([k,txt])=>{const b=document.createElement("button");b.type="button";b.dataset.v=k;b.textContent=txt;
+      if(noOff&&k==="off")b.disabled=true;const on=k===v;b.classList.toggle("on",on);b.setAttribute("aria-pressed",String(on));b.addEventListener("click",()=>onPick(k));d.appendChild(b)});return d};
+  PERM_DEF[privScope].forEach(([title,rows])=>{
+    const sec=document.createElement("div");sec.className="pv-sec";
+    const vals=rows.map(([k])=>privVals[privScope][k]),same=vals.every(x=>x===vals[0])?vals[0]:"";
+    const sh=document.createElement("div");sh.className="pv-sh";const st=document.createElement("span");st.textContent=title;sh.appendChild(st);
+    sh.appendChild(mkSeg(same,title+": set all",v=>{rows.forEach(([k])=>{privVals[privScope][k]=(k==="ename"&&v==="off")?"view":v});drawPrivileges()}));sec.appendChild(sh);
+    rows.forEach(([k,l,sub])=>{const r=document.createElement("div");r.className="pv-row";const lab=document.createElement("div");lab.className="pv-lab";lab.textContent=l;
+      if(sub){const sm=document.createElement("small");sm.textContent=sub;lab.appendChild(sm)}r.appendChild(lab);
+      r.appendChild(mkSeg(privVals[privScope][k],l,v=>{privVals[privScope][k]=v;drawPrivileges()},k==="ename"));sec.appendChild(r)});
+    box.appendChild(sec);
+  });
+}
+document.querySelectorAll("#privView .scope button").forEach(b=>b.addEventListener("click",()=>{privScope=b.dataset.s;drawPrivileges()}));
+document.querySelectorAll("#privView [data-all]").forEach(b=>b.addEventListener("click",()=>{Object.keys(privVals[privScope]).forEach(k=>{privVals[privScope][k]=(k==="ename"&&b.dataset.all==="off")?"view":b.dataset.all});drawPrivileges()}));
+$("privBack").addEventListener("click",()=>{onlyView("addView")});
+$("privSave").addEventListener("click",()=>{
+  const iv=adminInvites[privSlug];if(!iv||!cloud)return;const perms=JSON.parse(JSON.stringify(privVals));
+  const db=cloud.fsdb,me=db.collection("users").doc(cloud.user.uid);
+  db.collection("invites").doc(iv.id).update({perms})
+    .then(()=>iv.inviteeUid?me.collection("grants").doc(iv.inviteeUid).set({perms},{merge:true}):null)
+    .then(()=>{iv.perms=perms;publishShared(privSlug);toast("Privileges saved");onlyView("addView")})
+    .catch(()=>toast("Couldn't save privileges. Check your connection."));
+});
+$("privRevoke").addEventListener("click",()=>{
+  const b=$("privRevoke"),iv=adminInvites[privSlug];if(!iv)return;
+  if(b.dataset.armed!=="1"){b.dataset.armed="1";b.textContent="Tap again to revoke "+iv.email+"'s access";return}
+  const s=privSlug;const rm=$("inv-remove");if(rm){rm.dataset.armed="1"}removeInvite(s);onlyView("addView");
+});
 function buildCoAdminBox(proj){
   const tail=$("addTail"),box=document.createElement("div");box.className="invbox";box.id="invBox";
   const s="p~"+slug(proj.name);box.dataset.slug=s;
@@ -2272,7 +2440,9 @@ function buildCoAdminBox(proj){
   const send=document.createElement("button");send.type="button";send.className="sigbtn";send.id="inv-send";send.textContent="Send invite";
   const again=document.createElement("button");again.type="button";again.className="link";again.id="inv-again";again.textContent="Email them again";
   const rm=document.createElement("button");rm.type="button";rm.className="link";rm.id="inv-remove";rm.textContent="Remove access";
-  row.appendChild(send);row.appendChild(again);row.appendChild(rm);box.appendChild(row);tail.appendChild(box);
+  const pv=document.createElement("button");pv.type="button";pv.className="sigbtn";pv.id="inv-priv";pv.textContent="Privileges";
+  row.appendChild(send);row.appendChild(pv);row.appendChild(again);row.appendChild(rm);box.appendChild(row);tail.appendChild(box);
+  pv.addEventListener("click",()=>openPrivileges(s));
   send.addEventListener("click",()=>sendInvite({name:proj.name,project:true}));
   again.addEventListener("click",()=>{const iv=adminInvites[s];if(iv)openInviteEmail(iv)});
   rm.addEventListener("click",()=>removeInvite(s));
@@ -2280,7 +2450,7 @@ function buildCoAdminBox(proj){
 }
 function updInviteBox(s){
   const st=$("inv-status");if(!st)return;const iv=adminInvites[s];
-  $("inv-again").hidden=!(iv&&iv.status==="pending");$("inv-remove").hidden=!iv;
+  $("inv-again").hidden=!(iv&&iv.status==="pending");$("inv-remove").hidden=!iv;if($("inv-priv"))$("inv-priv").hidden=!iv;
   $("inv-send").textContent=iv?"Send a new invite":"Send invite";
   if(!iv){st.textContent=s.indexOf("p~")===0?"No co-admin yet.":"Not shared yet.";return}
   if(iv.tier)$("inv-tier").value=iv.tier;
@@ -2302,13 +2472,17 @@ function sendInvite(emp){
   const em=($("inv-email").value||"").trim().toLowerCase(),s=emp.project?"p~"+slug(emp.name):slug(emp.name);
   if(!/^\S+@\S+\.\S+$/.test(em)){toast("Enter their email address first.");$("inv-email").focus();return}
   if(cloud.user.email&&em===cloud.user.email.toLowerCase()){toast("That's your own email. Use theirs.");return}
-  const id=cloud.user.uid+"_"+s,old=adminInvites[s];
-  const iv={email:em,adminUid:cloud.user.uid,adminEmail:(cloud.user.email||"").toLowerCase(),adminName:selfEmp||cloud.user.email||"Your admin",emp:emp.name,slug:s,tier:$("inv-tier").value||"view",status:"pending",created:Date.now()};
-  if(emp.project){iv.tier="admin";iv.project=emp.name;iv.pslug=slug(emp.name)}
+  const co=!!(share&&share.tier==="admin"),owner=co?share.adminUid:cloud.user.uid;
+  if(co&&!emp.project&&$("inv-tier").value==="admin"){toast("Only "+share.adminName+" can add co-admins.");return}
+  const id=owner+"_"+s,old=adminInvites[s];
+  const iv={email:em,adminUid:owner,adminEmail:co?(share.adminEmail||""):(cloud.user.email||"").toLowerCase(),adminName:co?share.adminName:(selfEmp||cloud.user.email||"Your admin"),emp:emp.name,slug:s,tier:$("inv-tier").value||"view",status:"pending",created:Date.now()};
+  if(co)iv.invitedBy=(cloud.user.email||"").toLowerCase();
+  if(emp.project){iv.tier="admin";iv.project=emp.name;iv.pslug=slug(emp.name);iv.perms=(old&&old.perms)||defaultPerms()}
+  else{const pj=co?share.pslug:empProject(emp.name);if(pj)iv.pj=pj}
   const done=()=>{adminInvites[s]=Object.assign({id},iv);updInviteBox(s);publishShared(s);toast("Invite saved. Your email app opens next.");setTimeout(()=>openInviteEmail(iv),400)};
   const ref=cloud.fsdb.collection("invites").doc(id);
   // A new invite replaces the old one; whoever had access loses it until they accept again
-  const drop=old&&old.inviteeUid?cloud.fsdb.collection("users").doc(cloud.user.uid).collection("grants").doc(old.inviteeUid).delete().catch(()=>{}):Promise.resolve();
+  const drop=old&&old.inviteeUid?cloud.fsdb.collection("users").doc(owner).collection("grants").doc(old.inviteeUid).delete().catch(()=>{}):Promise.resolve();
   drop.then(()=>ref.set(iv)).then(done).catch(()=>toast("Couldn't save the invite. Check your connection."));
 }
 function removeInvite(s){
@@ -2316,12 +2490,17 @@ function removeInvite(s){
   const b=$("inv-remove");
   if(b.dataset.armed!=="1"){b.dataset.armed="1";b.textContent="Tap again to remove "+iv.email;setTimeout(()=>{if(b.isConnected){b.dataset.armed="";b.textContent="Remove access"}},3500);return}
   b.dataset.armed="";
-  const g=iv.inviteeUid?cloud.fsdb.collection("users").doc(cloud.user.uid).collection("grants").doc(iv.inviteeUid).delete():Promise.resolve();
+  const g=iv.inviteeUid?cloud.fsdb.collection("users").doc(iv.adminUid).collection("grants").doc(iv.inviteeUid).delete():Promise.resolve();
   g.then(()=>cloud.fsdb.collection("invites").doc(iv.id).delete()).then(()=>{delete adminInvites[s];updInviteBox(s);toast("Access removed")}).catch(()=>toast("Couldn't remove access. Check your connection."));
 }
 // What an invitee can read: their own employee details, and the jobs, projects and header used on their days
 function publishShared(s){
-  if(!cloud||share)return;
+  if(!cloud)return;
+  if(share){if(share.tier!=="admin"||s.indexOf("p~")===0)return;
+    // A co-admin refreshes the invited person's copy with what they can see; your app fills in the rest next time it opens
+    const e=((tcDocs.tclists||{}).emp||[]).find(x=>slug(x.name)===s);if(!e)return;
+    const doc={emp:e,jobs:((tcDocs.tclists||{}).job||[]).filter(j=>Object.values(allDays).some(r=>r&&r.job&&sameName(r.job,j.name)&&r.emp&&sameName(r.emp,e.name))),projects:(tcDocs.tclists||{}).project||[],hdr:tcDocs.tchdr||{},adminName:share.adminName,pj:share.pslug,updated:Date.now()};
+    cloud.fsdb.collection("users").doc(share.adminUid).collection("shared").doc(s).set(JSON.parse(JSON.stringify(doc))).catch(()=>{});return}
   if(s.indexOf("p~")===0)return publishProject(s);
   const L=tcDocs.tclists||{},emp=(L.emp||[]).find(e=>slug(e.name)===s);if(!emp)return;
   const jobs=new Set(),projs=new Set();
@@ -2332,11 +2511,12 @@ function publishShared(s){
   // From your time card header, only the production details: never your own name, ID numbers, job or rate
   const H=tcDocs.tchdr||{},hdr={};["prod","picture","acct","location","foreign"].forEach(k=>{if(H[k])hdr[k]=H[k]});
   const doc={emp,jobs:jobs2,projects:pick(L.project,projs),hdr,adminName:selfEmp||cloud.user.email||"",updated:Date.now()};
+  const pj=empProject(emp.name);if(pj)doc.pj=pj;
   cloud.fsdb.collection("users").doc(cloud.user.uid).collection("shared").doc(s).set(JSON.parse(JSON.stringify(doc))).catch(()=>{});
 }
 function publishAllShared(){Object.keys(adminInvites).forEach(publishShared)}
 // A co-admin's copy of a project: the crew you keep on it (not you), their jobs, the project, and production header details
-var projPublished={};   // slug -> employee names last shared, so someone added with no days yet stays on the list
+var projPublished={},heldMerges={};   // slug -> employee names last shared, so someone added with no days yet stays on the list
 function projCrew(pname){
   const names=new Map();
   Object.keys(allDays).forEach(k=>{const r=allDays[k];if(k.indexOf("~")>0&&r&&r.project&&sameName(r.project,pname)&&r.emp&&!sameName(r.emp,selfEmp))names.set(r.emp.toLowerCase(),r.emp)});
@@ -2346,22 +2526,44 @@ function publishProject(s){
   const iv=adminInvites[s];if(!iv)return;
   const L=tcDocs.tclists||{},names=projCrew(iv.project);
   (projPublished[s]||[]).forEach(n=>{if(!names.has(n.toLowerCase())&&(L.emp||[]).some(e=>sameName(e.name,n)))names.set(n.toLowerCase(),n)});
-  const emps=(L.emp||[]).filter(e=>e.name&&names.has(e.name.toLowerCase())&&!sameName(e.name,selfEmp));
-  const jobsUsed=new Set();Object.keys(allDays).forEach(k=>{const r=allDays[k];if(k.indexOf("~")>0&&r&&r.project&&sameName(r.project,iv.project)&&r.job)jobsUsed.add(r.job.toLowerCase())});
-  emps.forEach(e=>{if(e.defaultJob)jobsUsed.add(e.defaultJob.toLowerCase())});
-  const jobs=(L.job||[]).filter(j=>j.name&&jobsUsed.has(j.name.toLowerCase())).map(j=>{const c=Object.assign({},j);delete c.deptadmin;return c});
+  const P=iv.perms||defaultPerms(),adminOn=Object.values(P.admin||{}).some(v=>v!=="off");
+  const emps=(L.emp||[]).filter(e=>e.name&&names.has(e.name.toLowerCase())&&!sameName(e.name,selfEmp)).map(e=>filterEntry(e,"crew",P,EMP_FIELDS));
+  const crewJobs=new Set(),adminJobs=new Set();
+  Object.keys(allDays).forEach(k=>{const r=allDays[k];if(!r||!r.project||!sameName(r.project,iv.project)||!r.job)return;(k.indexOf("~")>0?crewJobs:adminJobs).add(r.job.toLowerCase())});
+  emps.forEach(e=>{if(e.defaultJob)crewJobs.add(e.defaultJob.toLowerCase())});
+  const me=(L.emp||[]).find(e=>sameName(e.name,selfEmp));if(me&&me.defaultJob)adminJobs.add(me.defaultJob.toLowerCase());
+  // A job title used by the crew follows the crew's privileges; one only you use follows yours
+  const jobs=(L.job||[]).filter(j=>j.name&&(crewJobs.has(j.name.toLowerCase())||(adminOn&&adminJobs.has(j.name.toLowerCase()))))
+    .map(j=>{const sc=crewJobs.has(j.name.toLowerCase())?"crew":"admin";const c=filterEntry(j,sc,P,JOB_FIELDS);delete c.deptadmin;return c});
   const H=tcDocs.tchdr||{},hdr={};["prod","picture","acct","location","foreign"].forEach(k=>{if(H[k])hdr[k]=H[k]});
-  const doc={emps,jobs,projects:(L.project||[]).filter(x=>sameName(x.name,iv.project)),hdr,adminSelf:selfEmp||"",adminName:selfEmp||cloud.user.email||"",project:iv.project,by:cloud.user.uid,updated:Date.now()};
+  const pr=(L.project||[]).filter(x=>sameName(x.name,iv.project)).map(x=>permOf(P,"crew","project")==="off"?{name:x.name}:x);
+  const doc={emps,jobs,projects:pr,hdr,adminSelf:selfEmp||"",adminName:selfEmp||cloud.user.email||"",project:iv.project,by:cloud.user.uid,updated:Date.now()};
+  if(adminOn&&me)doc.admin=filterEntry(me,"admin",P,EMP_FIELDS);
   projPublished[s]=emps.map(e=>e.name);
   cloud.fsdb.collection("users").doc(cloud.user.uid).collection("shared").doc(s).set(JSON.parse(JSON.stringify(doc))).catch(()=>{});
 }
 // A co-admin changed the project's employees, jobs or details: copy them into your lists
 function mergeProjectEdits(s,d){
   if(!d||d.by===cloud.user.uid||share)return;
+  const iv=adminInvites[s];if(!iv){heldMerges[s]=d;return}   // your invites haven't loaded yet: finish this once they have
+  delete heldMerges[s];const P=iv.perms||defaultPerms();
   const L=Object.assign({},tcDocs.tclists);
-  const put=(kind,list)=>{let arr=(L[kind]||[]).slice();(list||[]).forEach(e=>{if(!e||!e.name)return;if(kind==="emp"&&sameName(e.name,selfEmp))return;
-    const i=arr.findIndex(x=>x.name&&sameName(x.name,e.name));if(i>=0)arr[i]=Object.assign({},arr[i],e);else arr.push(e)});L[kind]=arr};
-  put("emp",d.emps);put("job",d.jobs);put("project",d.projects);
+  // Copy a field only if the co-admin may edit it; kit rental and inventory are checked separately
+  const allowed=(scope,map,k)=>{if(k==="name")return true;if(map&&!Object.keys(map).length)return true;let g=null;for(const x in map)if(map[x].includes(k))g=x;return g?permOf(P,scope,g)==="edit":false};
+  const mergeOne=(cur,e,scope,map)=>{const o=Object.assign({},cur);
+    Object.keys(e).forEach(k=>{if(k==="name")return;
+      if(k==="kit"&&map===JOB_FIELDS){const kk=Object.assign({},o.kit||{});if(permOf(P,scope,"jrate")==="edit"){["rate","per"].forEach(x=>{if(e.kit&&e.kit[x]!=null)kk[x]=e.kit[x];else delete kk[x]})}
+        if(permOf(P,scope,"jinv")==="edit"){if(e.kit&&e.kit.items)kk.items=e.kit.items;else delete kk.items}o.kit=kk;return}
+      if(allowed(scope,map,k))o[k]=e[k]});
+    Object.keys(cur).forEach(k=>{if(k!=="name"&&k!=="kit"&&!(k in e)&&allowed(scope,map,k))delete o[k]});return o};
+  const put=(kind,list,map,scopeOf,canAdd)=>{let arr=(L[kind]||[]).slice();(list||[]).forEach(e=>{if(!e||!e.name)return;
+    const i=arr.findIndex(x=>x.name&&sameName(x.name,e.name));const sc=scopeOf(e);
+    if(i>=0)arr[i]=mergeOne(arr[i],e,sc,map);else if(canAdd)arr.push(mergeOne({name:e.name},e,sc,map))});L[kind]=arr};
+  put("emp",(d.emps||[]).filter(e=>!sameName(e.name,selfEmp)),EMP_FIELDS,()=>"crew",permOf(P,"crew","addemp")==="edit");
+  if(d.admin&&sameName(d.admin.name,selfEmp))put("emp",[d.admin],EMP_FIELDS,()=>"admin",false);
+  const crewJobs=new Set();Object.keys(allDays).forEach(k=>{const r=allDays[k];if(k.indexOf("~")>0&&r&&r.job)crewJobs.add(r.job.toLowerCase())});(d.emps||[]).forEach(e=>{if(e.defaultJob)crewJobs.add(e.defaultJob.toLowerCase())});
+  put("job",d.jobs,JOB_FIELDS,j=>crewJobs.has(j.name.toLowerCase())||!(L.job||[]).some(x=>sameName(x.name,j.name))?"crew":"admin",permOf(P,"crew","jtitle")==="edit");
+  if(permOf(P,"crew","project")==="edit")put("project",(d.projects||[]).filter(x=>sameName(x.name,iv.project)),{},()=>"crew",false);
   projPublished[s]=(d.emps||[]).map(e=>e.name);
   tcDocs.tclists=L;saveTC("tclists");render();
 }
@@ -2801,7 +3003,7 @@ const note=$("saveNote");
 note.textContent="Saved on this device";
 const cfg=window.FIREBASE_CONFIG||{};
 const configured=cfg.apiKey&&cfg.apiKey.indexOf("PASTE")!==0;
-const ALLV=["pcView","addView","kitView","carView","phoneView","tcView","signView","profView","apprView"];
+const ALLV=["pcView","addView","kitView","carView","phoneView","tcView","signView","profView","apprView","privView"];
 function onlyView(id){ALLV.forEach(v=>{const x=$(v);if(x)x.hidden=v!==id});window.scrollTo(0,0)}
 // Insurance photo: shrink to a JPEG and keep it with your synced data
 function shrinkImage(f){return new Promise((ok,bad)=>{const u=URL.createObjectURL(f);const im=new Image();
@@ -2928,8 +3130,10 @@ if(!configured||typeof firebase==="undefined"){
       sn.docs.forEach(d=>{if(d.id.indexOf("p~")===0)mergeProjectEdits(d.id,d.data())});
     },()=>{});
     unsubSent=fsdb.collection("invites").where("adminUid","==",u.uid).onSnapshot(sn=>{
-      adminInvites={};sn.docs.forEach(d=>{const v=d.data();adminInvites[v.slug]=Object.assign({id:d.id},v)});
-      const open=$("invBox");if(open&&addEdit)updInviteBox(slug(addEdit));
+      const mine={};sn.docs.forEach(d=>{const v=d.data();mine[v.slug]=Object.assign({id:d.id},v)});
+      if(share&&share.tier==="admin"){ownInvitesBak=mine;return}
+      adminInvites=mine;Object.keys(heldMerges).forEach(s=>{if(adminInvites[s])mergeProjectEdits(s,heldMerges[s])});
+      const open=$("invBox");if(open&&addEdit)updInviteBox(open.dataset.slug||slug(addEdit));
     },()=>{});
   });
   // ---------- Your own records ----------
@@ -2942,10 +3146,12 @@ if(!configured||typeof firebase==="undefined"){
       note.textContent=snap.metadata.fromCache?"Offline, will sync when connected":(snap.metadata.hasPendingWrites?"Syncing…":"Synced");
       const remote={};snap.docs.forEach(d=>{if(/^\d{4}-\d{2}-\d{2}(~[a-z0-9-]+)?$/.test(d.id))remote[d.id]=d.data()});
       const remoteIds=new Set(snap.docs.map(d=>d.id));
-      snap.docs.forEach(d=>{if(d.id.indexOf("tc")===0&&!(typeof tcTimers!=="undefined"&&tcTimers[d.id]))tcDocs[d.id]=Object.assign({},d.data())});
+      snap.docs.forEach(d=>{if(d.id.indexOf("tc")===0&&!(typeof tcTimers!=="undefined"&&tcTimers[d.id])){const v=Object.assign({},d.data());delete v.sh;delete v.pj;delete v.pa;tcDocs[d.id]=v}});
       // A crew member's days and time card weeks carry their name tag, so a shared time card can find them
-      const tag=(k,v)=>{const m=k.match(/~([a-z0-9-]+)$/);if(!m)return v;const o=Object.assign({},v,{sh:m[1]});
-        if(/^\d{4}-/.test(k)&&v&&v.project)o.pj=slug(v.project);else delete o.pj;return o};
+      const tag=(k,v)=>{const m=k.match(/~([a-z0-9-]+)$/);const o=Object.assign({},v);
+        if(/^\d{4}-/.test(k)){if(m){o.sh=m[1];if(v&&v.project)o.pj=slug(v.project);else delete o.pj}else if(v&&v.project)o.pa=slug(v.project);else delete o.pa}
+        else if(/^tc-\d{4}-/.test(k)){const pj=weekProj(k);if(m)o.sh=m[1];if(pj)o[m?"pj":"pa"]=pj}
+        return o};
       if(!store){
         // First sync on this device: send up anything entered here (including a new profile) that the account doesn't have yet
         Object.keys(allDays).forEach(k=>{if(!remote[k]){const v=allDays[k];col.doc(k).set(tag(k,v)).catch(()=>{});remote[k]=v}});
@@ -2954,9 +3160,10 @@ if(!configured||typeof firebase==="undefined"){
                remove:k=>col.doc(k).delete().catch(()=>{})};
       }
       if(!snap.metadata.fromCache){
-        snap.docs.forEach(d=>{const m=d.id.match(/~([a-z0-9-]+)$/);if(!m)return;const v=d.data(),fix={};
-          if(v.sh!==m[1])fix.sh=m[1];
-          if(/^\d{4}-/.test(d.id)&&v.project&&v.pj!==slug(v.project))fix.pj=slug(v.project);
+        snap.docs.forEach(d=>{const m=d.id.match(/~([a-z0-9-]+)$/),v=d.data(),fix={};
+          if(/^\d{4}-/.test(d.id)){if(m){if(v.sh!==m[1])fix.sh=m[1];if(v.project&&v.pj!==slug(v.project))fix.pj=slug(v.project)}
+            else if(v.project&&v.pa!==slug(v.project))fix.pa=slug(v.project)}
+          else if(/^tc-\d{4}-/.test(d.id)){const pj=weekProj(d.id);if(m&&v.sh!==m[1])fix.sh=m[1];if(pj&&v[m?"pj":"pa"]!==pj)fix[m?"pj":"pa"]=pj}
           if(Object.keys(fix).length)col.doc(d.id).set(fix,{merge:true}).catch(()=>{})});
         if(!tagged){tagged=true;setTimeout(publishAllShared,1500)}
       }
@@ -2972,7 +3179,7 @@ if(!configured||typeof firebase==="undefined"){
         if(typeof sd.dec==="boolean"&&sd.dec!==decOn){decOn=sd.dec;ch=true}
         if(ch){ls(false,"pc-mil",milOn?"1":"0");ls(false,"pc-dec",decOn?"1":"0");applyMode()}
       }
-      allDays={};Object.keys(remote).forEach(k=>{const v=Object.assign({},remote[k]);delete v.sh;delete v.pj;allDays[k]=v});
+      allDays={};Object.keys(remote).forEach(k=>{const v=Object.assign({},remote[k]);delete v.sh;delete v.pj;delete v.pa;allDays[k]=v});
       ls(false,"pc-days",JSON.stringify(allDays));buildView();
       render();
     },()=>{note.textContent="Sync stopped. Sign out and back in to retry."});
@@ -2992,41 +3199,94 @@ if(!configured||typeof firebase==="undefined"){
     }
     const doc={by:cloud.user.uid,byEmail:(cloud.user.email||"").toLowerCase(),emp:share.emp,slug:share.slug,key:k,
       before:clean(orig),after:clean(after),project:(after&&after.project)||(orig&&orig.project)||"",status:"pending",at:Date.now()};
+    if(doc.project)doc.pj=slug(doc.project);
     myChanges[id]=Object.assign({id},doc);
     fsdb.collection("users").doc(share.adminUid).collection("changes").doc(id).set(doc)
       .then(()=>{if(k==="emp")toast("Sent to "+share.adminName+" for approval")})
       .catch(()=>toast("Couldn't send your change. Check your connection."));
     applyRO();
   };
-  let unsubCo=null;
+  let unsubCo=null,unsubCoA=null,unsubCoG=null,unsubCoP=null,unsubCoI=null;
   // ---------- Co-admin: the crew another admin keeps on one project ----------
   function enterCoAdmin(iv){
-    if(unsub){unsub();unsub=null}[unsubShare,unsubChanges,unsubCo].forEach(f=>{if(f)f()});unsubShare=unsubChanges=unsubCo=null;
-    saveNote();myChanges={};
-    share={adminUid:iv.adminUid,slug:iv.slug,emp:"",tier:"admin",adminName:iv.adminName,inviteId:iv.id,project:iv.project,pslug:iv.pslug};
+    if(unsub){unsub();unsub=null}[unsubShare,unsubChanges,unsubCo,unsubCoA,unsubCoG,unsubCoP,unsubCoI].forEach(f=>{if(f)f()});unsubShare=unsubChanges=unsubCo=unsubCoA=unsubCoG=unsubCoP=unsubCoI=null;
+    saveNote();myChanges={};coPending={};coRaw={};if(!share)ownInvitesBak=adminInvites;adminInvites={};
+    share={adminUid:iv.adminUid,adminEmail:iv.adminEmail,slug:iv.slug,emp:"",tier:"admin",adminName:iv.adminName,inviteId:iv.id,project:iv.project,pslug:iv.pslug,perms:iv.perms||defaultPerms()};
     allDays={};days={};tcDocs={tclists:{emp:[],job:[],project:[{name:iv.project}]}};selfEmp=iv.adminName||"";curEmp="";lastPunch.length=0;
     selected=key(new Date());weekOffset=0;buildView();applyRO();render();window.scrollTo(0,0);drawApprBadge();
     note.textContent="Loading the "+iv.project+" crew…";
     const base=fsdb.collection("users").doc(iv.adminUid),col=base.collection("days"),pdoc=base.collection("shared").doc(iv.slug);
-    // Your edits go straight into their records, tagged with the project so only this crew is reachable
-    store={save:(k,v)=>{if(!/^\d{4}-/.test(k))return;   // settings and other account-wide items stay theirs
-        if(k.indexOf("~")<0){toast("That's "+iv.adminName+"'s own record, which isn't shared.");return}
-        const m=k.match(/~([a-z0-9-]+)$/);const o=Object.assign({},v,{project:iv.project,pj:iv.pslug,sh:m[1]});
-        col.doc(k).set(o).catch(()=>toast("Couldn't save. Your access may have changed."))},
-      remove:k=>{if(k.indexOf("~")>0)col.doc(k).delete().catch(()=>{})}};
-    share.publish=()=>{const L=tcDocs.tclists||{};
-      pdoc.set(JSON.parse(JSON.stringify({emps:(L.emp||[]).filter(e=>e.name&&!sameName(e.name,selfEmp)),jobs:L.job||[],projects:(L.project||[]).filter(x=>sameName(x.name,iv.project)),hdr:tcDocs.tchdr||{},adminSelf:selfEmp,adminName:iv.adminName,project:iv.project,by:cloud.user.uid,updated:Date.now()}))).catch(()=>toast("Couldn't save. Check your connection."))};
+    const DEL=()=>firebase.firestore.FieldValue.delete();
+    const META=new Set(["emp","project","job","sh","pj","pa"]);
+    let crewRaw={},adminRaw={},rlDone=false;
+    const rebuild=()=>{
+      const P=share.perms,nd={};coRaw=Object.assign({},adminRaw,crewRaw);
+      Object.keys(crewRaw).forEach(k=>{const v=crewRaw[k];if(/^tc-/.test(k)){if(permOf(P,"crew","sheet")!=="off"){const c=Object.assign({},v);["sh","pj"].forEach(x=>delete c[x]);tcDocs[k]=c}return}
+        const c=filterDay(v,"crew",P);["sh","pj"].forEach(x=>delete c[x]);nd[k]=c});
+      Object.keys(adminRaw).forEach(k=>{const v=adminRaw[k];if(/^tc-/.test(k)){if(permOf(P,"admin","sheet")!=="off"){const c=Object.assign({},v);delete c.pa;tcDocs[k]=c}return}
+        const c=filterDay(v,"admin",P);delete c.pa;nd[k]=c});
+      allDays=nd;buildView();render();if(!$("tcView").hidden&&!$("sheet").contains(document.activeElement))fillTC();
+    };
+    // Your edits go straight into their records: only the fields you changed, and only those you may edit
+    coCanSave=(k,next)=>{
+      const P=share.perms,isTc=/^tc-/.test(k),scope=k.indexOf("~")>0?"crew":"admin";
+      if(isTc)return permOf(P,scope,"sheet")==="edit"||(toast("You can't change this time card sheet."),false);
+      const prev=coRaw[k]||{},bad=new Set();
+      new Set(Object.keys(prev).concat(Object.keys(next||{}))).forEach(f=>{if(META.has(f))return;
+        if(JSON.stringify(prev[f])===JSON.stringify((next||{})[f]))return;const g=dayGroup(f,scope);
+        if(g&&permOf(P,scope,g)==="off"&&!((next||{})[f]!==undefined))return;   // hidden from you, not removed
+        if(!g||permOf(P,scope,g)!=="edit")bad.add(g||f)});
+      if(bad.size){toast("You can view but not change that for "+(scope==="admin"?iv.adminName:"this crew member")+".");return false}
+      return true;
+    };
+    store={save:(k,v)=>{
+        const isDay=/^\d{4}-\d{2}-\d{2}/.test(k),isTc=/^tc-\d{4}-/.test(k);if(!isDay&&!isTc)return;   // settings and other account-wide items stay theirs
+        const crew=k.indexOf("~")>0,m=k.match(/~([a-z0-9-]+)$/);
+        if(!coCanSave(k,v))return;
+        if(isTc){const o=Object.assign({},v);if(crew){o.sh=m[1];o.pj=iv.pslug}else o.pa=iv.pslug;col.doc(k).set(o).catch(()=>toast("Couldn't save. Your access may have changed."));return}
+        const prev=coRaw[k]||{},ch={};
+        Object.keys(v).forEach(f=>{if(!META.has(f)&&JSON.stringify(prev[f])!==JSON.stringify(v[f]))ch[f]=v[f]});
+        Object.keys(prev).forEach(f=>{if(!META.has(f)&&!(f in v)&&permOf(share.perms,crew?"crew":"admin",dayGroup(f,crew?"crew":"admin")||"x")==="edit")ch[f]=DEL()});
+        ch.project=iv.project;if(v.job)ch.job=v.job;
+        if(crew){ch.sh=m[1];ch.pj=iv.pslug;ch.emp=v.emp||curEmp}else ch.pa=iv.pslug;
+        col.doc(k).set(ch,{merge:true}).catch(()=>toast("Couldn't save. Your access may have changed."))},
+      remove:k=>{const crew=k.indexOf("~")>0;if(permOf(share.perms,crew?"crew":"admin","punch")!=="edit"){toast("You can't remove this day.");return}col.doc(k).delete().catch(()=>{})}};
+    share.publish=()=>{const L=tcDocs.tclists||{},adm=(L.emp||[]).find(e=>sameName(e.name,selfEmp));
+      const doc={emps:(L.emp||[]).filter(e=>e.name&&!sameName(e.name,selfEmp)),jobs:L.job||[],projects:(L.project||[]).filter(x=>sameName(x.name,iv.project)),hdr:tcDocs.tchdr||{},adminSelf:selfEmp,adminName:iv.adminName,project:iv.project,by:cloud.user.uid,updated:Date.now()};
+      if(adm)doc.admin=adm;
+      pdoc.set(JSON.parse(JSON.stringify(doc))).catch(()=>toast("Couldn't save. Check your connection."))};
+    const subscribe=()=>{
+      [unsubShare,unsubCoA,unsubCoP,unsubCoI].forEach(f=>{if(f)f()});unsubShare=unsubCoA=unsubCoP=unsubCoI=null;const P=share.perms;
+      unsubShare=col.where("pj","==",iv.pslug).onSnapshot(snap=>{if(!share)return;crewRaw={};
+        snap.docs.forEach(d=>{if(/^(tc-)?\d{4}-\d{2}-\d{2}~/.test(d.id))crewRaw[d.id]=d.data()});rebuild();
+        note.textContent="Managing "+iv.adminName+"'s "+iv.project+" crew · up to date";
+      },()=>{toast("Couldn't open the "+iv.project+" crew. Your access may have been removed.");exitShare()});
+      if(Object.values(P.admin||{}).some(v=>v!=="off"))unsubCoA=col.where("pa","==",iv.pslug).onSnapshot(snap=>{if(!share)return;adminRaw={};
+        snap.docs.forEach(d=>{if(/^(tc-)?\d{4}-\d{2}-\d{2}$/.test(d.id))adminRaw[d.id]=d.data()});rebuild()},()=>{});
+      else{adminRaw={};rebuild()}
+      if(permOf(P,"crew","approve")!=="off")unsubCoP=base.collection("changes").where("status","==","pending").where("pj","==",iv.pslug).onSnapshot(sn=>{
+        coPending={};sn.docs.forEach(d=>{coPending[d.id]=Object.assign({id:d.id},d.data())});drawApprBadge();if(!$("apprView").hidden)drawApprovals();
+        if(!rlDone&&Object.keys(coPending).length){rlDone=true;showRedLight()}},()=>{});
+      else coPending={};
+      if(permOf(P,"crew","invite")!=="off")unsubCoI=fsdb.collection("invites").where("adminUid","==",iv.adminUid).where("pj","==",iv.pslug).onSnapshot(sn=>{
+        adminInvites={};sn.docs.forEach(d=>{const v=d.data();adminInvites[v.slug]=Object.assign({id:d.id},v)});
+        const open=$("invBox");if(open&&addEdit)updInviteBox(open.dataset.slug||slug(addEdit))},()=>{});
+      else adminInvites={};
+    };
+    // Your privileges: they can change at any time; losing the access record means access was revoked
+    unsubCoG=base.collection("grants").doc(cloud.user.uid).onSnapshot(d=>{
+      if(!share||share.slug!==iv.slug)return;
+      if(!d.exists){toast(iv.adminName+" removed your co-admin access.");exitShare();return}
+      const before=JSON.stringify(share.perms);share.perms=(d.data()||{}).perms||defaultPerms();
+      if(before!==JSON.stringify(share.perms)||!unsubShare)subscribe();applyRO();render();
+    },()=>{});
     unsubCo=pdoc.onSnapshot(d=>{if(!share||share.slug!==iv.slug)return;const v=d.exists?d.data():{};
       if(v.adminSelf)selfEmp=v.adminSelf;
-      tcDocs=Object.assign({},tcDocs,{tclists:{emp:v.emps||[],job:v.jobs||[],project:(v.projects&&v.projects.length)?v.projects:[{name:iv.project}]},tchdr:v.hdr||{}});
-      if((!curEmp||sameName(curEmp,selfEmp))&&(v.emps||[]).length){curEmp=v.emps[0].name;}
+      const emps=(v.emps||[]).slice();if(v.admin)emps.push(v.admin);
+      tcDocs=Object.assign({},tcDocs,{tclists:{emp:emps,job:v.jobs||[],project:(v.projects&&v.projects.length)?v.projects:[{name:iv.project}]},tchdr:v.hdr||{}});
+      share.hasAdmin=!!v.admin;
+      if((!curEmp||(sameName(curEmp,selfEmp)&&!v.admin))&&(v.emps||[]).length){curEmp=v.emps[0].name;}
       buildView();render();if(!$("tcView").hidden&&!$("sheet").contains(document.activeElement))fillTC()},()=>{});
-    unsubShare=col.where("pj","==",iv.pslug).onSnapshot(snap=>{
-      if(!share)return;const nd={};
-      snap.docs.forEach(d=>{if(!/^\d{4}-\d{2}-\d{2}~/.test(d.id))return;const v=Object.assign({},d.data());delete v.sh;delete v.pj;nd[d.id]=v});
-      allDays=nd;buildView();render();if(!$("tcView").hidden&&!$("sheet").contains(document.activeElement))fillTC();
-      note.textContent="Managing "+iv.adminName+"'s "+iv.project+" crew · up to date";
-    },()=>{toast("Couldn't open the "+iv.project+" crew. Your access may have been removed.");exitShare()});
   }
   function enterShare(iv){
     if(iv.tier==="admin")return enterCoAdmin(iv);
@@ -3068,7 +3328,8 @@ if(!configured||typeof firebase==="undefined"){
   }
   function exitShare(){
     if(unsubShare){unsubShare();unsubShare=null}
-    if(unsubCo){unsubCo();unsubCo=null}
+    [unsubCo,unsubCoA,unsubCoG,unsubCoP,unsubCoI].forEach(f=>{if(f)f()});unsubCo=unsubCoA=unsubCoG=unsubCoP=unsubCoI=null;coPending={};coRaw={};
+    if(share&&share.tier==="admin"){adminInvites=ownInvitesBak||{};ownInvitesBak=null}
     if(unsubChanges){unsubChanges();unsubChanges=null}myChanges={};store=null;
     if(!share)return;share=null;
     try{allDays=JSON.parse(ls(true,"pc-days")||"{}")||{}}catch(e){allDays={}}
@@ -3079,12 +3340,13 @@ if(!configured||typeof firebase==="undefined"){
   }
   $("shareExit").addEventListener("click",()=>{if(!$("tcView").hidden)$("tcBack").click();exitShare();toast("Back to your time cards")});
   // ---------- Approvals: changes your crew sent you ----------
+  function apprSrc(){return share&&share.tier==="admin"?coPending:pendingIn}
   function drawApprBadge(){
-    const n=Object.keys(pendingIn).length,b=$("apprBadge");b.hidden=!n||!!share;
+    const n=Object.keys(apprSrc()).length,b=$("apprBadge");b.hidden=!n||(!!share&&share.tier!=="admin");
     $("apprBadgeTxt").textContent=n+(n===1?" change is":" changes are")+" waiting for your approval";
   }
   function showRedLight(){
-    const list=Object.values(pendingIn),n=list.length,who=[...new Set(list.map(c=>c.emp))];
+    const list=Object.values(apprSrc()),n=list.length,who=[...new Set(list.map(c=>c.emp))];
     $("rlBody").textContent=n+(n===1?" change":" changes")+" from "+(who.length>2?who.slice(0,2).join(", ")+" and "+(who.length-2)+" more":who.join(" and "))+(n===1?" is":" are")+" waiting for your approval.";
     $("rlModal").hidden=false;$("rlView").focus();
   }
@@ -3111,7 +3373,8 @@ if(!configured||typeof firebase==="undefined"){
     return head+": "+parts.join(", ")+(d.length>2?" and "+(d.length-2)+" more":"");
   }
   function drawApprovals(){
-    const rows=$("apprRows"),list=Object.values(pendingIn).sort((a,b)=>(a.project||"").localeCompare(b.project||"")||a.emp.localeCompare(b.emp)||a.key.localeCompare(b.key));
+    const canDecide=!(share&&share.tier==="admin"&&coPerm("approve","crew")!=="edit");
+    const rows=$("apprRows"),list=Object.values(apprSrc()).sort((a,b)=>(a.project||"").localeCompare(b.project||"")||a.emp.localeCompare(b.emp)||a.key.localeCompare(b.key));
     rows.textContent="";$("apprEmpty").hidden=!!list.length;$("apprTable").hidden=!list.length;
     $("apprSub").textContent=list.length?list.length+(list.length===1?" change":" changes")+" waiting. Approving copies the change into your records.":"";
     list.forEach(c=>{
@@ -3123,7 +3386,7 @@ if(!configured||typeof firebase==="undefined"){
       const act=td("","ap-act");
       const ok=document.createElement("button");ok.type="button";ok.className="ap-ok";ok.textContent="Approve";ok.setAttribute("aria-label","Approve "+c.emp+"'s change to "+changeWhen(c));
       const no=document.createElement("button");no.type="button";no.className="ap-no";no.textContent="Reject";no.setAttribute("aria-label","Reject "+c.emp+"'s change to "+changeWhen(c));
-      act.appendChild(ok);act.appendChild(no);rows.appendChild(tr);
+      if(canDecide){act.appendChild(ok);act.appendChild(no)}else act.textContent="View only";rows.appendChild(tr);
       const dt=document.createElement("tr");dt.className="ap-detail";dt.hidden=true;const dc=document.createElement("td");dc.colSpan=4;dt.appendChild(dc);rows.appendChild(dt);
       const tb=document.createElement("table");const d=chDiff(c);
       const hr=document.createElement("tr");["","Was","Change to"].forEach(h=>{const th=document.createElement("th");th.textContent=h;hr.appendChild(th)});tb.appendChild(hr);
@@ -3135,7 +3398,8 @@ if(!configured||typeof firebase==="undefined"){
     });
   }
   function decideChange(c,yes){
-    const col=fsdb.collection("users").doc(cloud.user.uid);
+    const co=!!(share&&share.tier==="admin");
+    const col=fsdb.collection("users").doc(co?share.adminUid:cloud.user.uid);
     const okKey=c.key==="emp"||new RegExp("^\\d{4}-\\d{2}-\\d{2}~"+c.slug+"$").test(c.key);
     if(yes&&!okKey){toast("That change doesn't belong to "+c.emp+"'s time card, so it can't be approved.");return}
     if(yes){
@@ -3151,7 +3415,7 @@ if(!configured||typeof firebase==="undefined"){
         ls(false,"pc-days",JSON.stringify(allDays));buildView();render();
       }
     }
-    delete pendingIn[c.id];drawApprovals();drawApprBadge();
+    delete apprSrc()[c.id];drawApprovals();drawApprBadge();
     col.collection("changes").doc(c.id).update({status:yes?"approved":"rejected",decided:Date.now()})
       .then(()=>toast((yes?"Approved ":"Rejected ")+c.emp+"'s change to "+changeWhen(c)))
       .catch(()=>toast("Couldn't save that. Check your connection."));
@@ -3194,7 +3458,7 @@ if(!configured||typeof firebase==="undefined"){
     if(!auth.currentUser||!auth.currentUser.emailVerified){$("invMsg").textContent="Your email isn't verified yet. Tap the link we sent to "+u.email+", then tap Accept again.";$("invResend").hidden=false;return}
     $("invYes").disabled=true;$("invMsg").textContent="";
     try{
-      const g={slug:v.slug,emp:v.emp,tier:v.tier,invite:v.id,email:(u.email||"").toLowerCase(),at:Date.now()};if(v.pslug)g.pslug=v.pslug;
+      const g={slug:v.slug,emp:v.emp,tier:v.tier,invite:v.id,email:(u.email||"").toLowerCase(),at:Date.now()};if(v.pslug)g.pslug=v.pslug;if(v.pj)g.pj=v.pj;if(v.perms)g.perms=v.perms;
       await fsdb.collection("users").doc(v.adminUid).collection("grants").doc(u.uid).set(g);
       await fsdb.collection("invites").doc(v.id).update({status:"accepted",inviteeUid:u.uid});
       closeInvite();toast("Invite accepted");enterShare(Object.assign({},v,{status:"accepted",inviteeUid:u.uid}));
