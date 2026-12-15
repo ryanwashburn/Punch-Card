@@ -2340,6 +2340,7 @@ function openAdd(kind,editName){
   if(!(share&&share.tier==="admin")){$("addSave").hidden=ro;$("addCancel").textContent=ro?"Close":"Cancel"}
   if(ro){$("addTitle").textContent={emp:"Your details",job:"Your job",project:"The project"}[kind]||$("addTitle").textContent;$("addSub").textContent="Shared by "+share.adminName+". "+(share.tier==="view"?"View only: ask them to make changes.":"Ask them to change this.")}
   $("pcView").hidden=true;$("addView").hidden=false;window.scrollTo(0,0);
+  addSnap=addFormState();
   if(!ro)setTimeout(()=>$("add-name").focus(),50);
 }
 var adminInvites={};   // slug -> invite this account has sent
@@ -2568,7 +2569,15 @@ function mergeProjectEdits(s,d){
   tcDocs.tclists=L;saveTC("tclists");render();
 }
 function closeAdd(){$("addView").hidden=true;$("pcView").hidden=false;addKind=null;render();window.scrollTo(0,0)}
-$("addBack").addEventListener("click",closeAdd);
+// Back keeps what you changed (like the rest of the app); Cancel throws it away
+var addSnap="";
+function addFormState(){
+  const v=[...document.querySelectorAll("#addForm input,#addForm select,#addForm textarea")].filter(e=>e.id&&e.id.indexOf("inv-")!==0).map(e=>e.id+"="+(e.type==="checkbox"?e.checked:e.value));
+  return JSON.stringify([v,typeof addSig!=="undefined"?addSig:null,typeof jobDraft!=="undefined"?jobDraft:null]);
+}
+$("addBack").addEventListener("click",()=>{
+  if(!$("addSave").hidden&&addFormState()!==addSnap)$("addForm").requestSubmit();else closeAdd();
+});
 ["project","emp","job"].forEach(kd=>$("g-"+kd).addEventListener("click",()=>{const v=$("f-"+kd).value;openAdd(kd,v&&v.indexOf("__")!==0?v:null)}));
 $("addCancel").addEventListener("click",closeAdd);
 $("addForm").addEventListener("submit",e=>{
