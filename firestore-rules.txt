@@ -1,8 +1,57 @@
 rules_version = '2';
 service cloud.firestore {
   match /databases/{database}/documents {
+
+    function signedIn() { return request.auth != null; }
+    function myEmail() { return request.auth.token.email.lower(); }
+    function verified() { return request.auth.token.email_verified == true; }
+    // The access an admin (uid) has given the signed-in person, if any
+    function grantPath(uid) { return /databases/$(database)/documents/users/$(uid)/grants/$(request.auth.uid); }
+    function hasGrant(uid) { return signedIn() && exists(grantPath(uid)); }
+    function grant(uid) { return get(grantPath(uid)).data; }
+
+    // Each account owns everything under its own folder
     match /users/{userId}/{document=**} {
-      allow read, write: if request.auth != null && request.auth.uid == userId;
+      allow read, write: if signedIn() && request.auth.uid == userId;
+    }
+
+    // Shared time cards: someone with access can read only the days and
+    // time card weeks tagged with their own employee name
+    match /users/{userId}/days/{docId} {
+      allow read: if hasGrant(userId) && resource.data.sh == grant(userId).slug;
+    }
+
+    // ...and the details the admin keeps for them (name, contact, job and project rates)
+    match /users/{userId}/shared/{empSlug} {
+      allow read: if hasGrant(userId) && grant(userId).slug == empSlug;
+    }
+
+    // Access records: the invited person creates theirs when they accept a
+    // real invite sent to their verified email; they can see or remove it
+    match /users/{userId}/grants/{granteeId} {
+      allow read, delete: if signedIn() && request.auth.uid == granteeId;
+      allow create: if signedIn() && request.auth.uid == granteeId && verified()
+        && get(/databases/$(database)/documents/invites/$(request.resource.data.invite)).data.adminUid == userId
+        && get(/databases/$(database)/documents/invites/$(request.resource.data.invite)).data.email == myEmail()
+        && get(/databases/$(database)/documents/invites/$(request.resource.data.invite)).data.slug == request.resource.data.slug
+        && get(/databases/$(database)/documents/invites/$(request.resource.data.invite)).data.tier == request.resource.data.tier;
+    }
+
+    // Invites: the admin creates and manages them; the invited email can see
+    // them and only mark them accepted or declined
+    match /invites/{inviteId} {
+      allow create: if signedIn()
+        && request.resource.data.adminUid == request.auth.uid
+        && inviteId == request.auth.uid + '_' + request.resource.data.slug;
+      allow read: if signedIn()
+        && (resource.data.adminUid == request.auth.uid || resource.data.email == myEmail());
+      allow update: if signedIn() && (
+        (resource.data.adminUid == request.auth.uid && request.resource.data.adminUid == request.auth.uid)
+        || (resource.data.email == myEmail()
+            && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status', 'inviteeUid'])
+            && request.resource.data.status in ['accepted', 'declined']
+            && request.resource.data.inviteeUid == request.auth.uid));
+      allow delete: if signedIn() && resource.data.adminUid == request.auth.uid;
     }
   }
 }

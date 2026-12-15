@@ -208,6 +208,25 @@ tr.nrow td{border-top:0;padding-top:0;font-family:var(--body);font-size:.8rem;co
 .tbtn.auto{color:var(--muted);font-weight:500;opacity:.75}
 .tpmodal{place-items:start center;padding-top:max(8vh,env(safe-area-inset-top,0px))}
 .lcmodal{z-index:55}
+.sharebar{display:flex;align-items:center;gap:10px;background:#fff6d6;border:1px solid #e8cf73;color:#4a3a00;border-radius:8px;padding:10px 12px;margin:0 0 12px;font-size:.9rem;font-weight:600}
+.sharebar #shareTxt{flex:1}
+.sharebar button{appearance:none;border:1.5px solid #4a3a00;background:transparent;color:#4a3a00;font:inherit;font-size:.85rem;font-weight:700;padding:7px 10px;border-radius:6px;cursor:pointer;white-space:nowrap}
+.sharedbox{margin-top:14px;border-top:1px solid var(--rule);padding-top:12px}
+.sharedbox h3{margin:0 0 8px;font-size:.8rem;letter-spacing:.08em;text-transform:uppercase;color:var(--muted)}
+.sh-item{display:flex;align-items:center;gap:10px;padding:8px 0;border-bottom:1px solid var(--rule)}
+.sh-item:last-child{border-bottom:0}
+.sh-item span{flex:1;font-size:.92rem}
+.sh-item small{display:block;color:var(--muted);font-size:.78rem}
+.sh-item button{appearance:none;border:1.5px solid var(--go);background:transparent;color:var(--go);font:inherit;font-weight:700;font-size:.85rem;padding:7px 12px;border-radius:6px;cursor:pointer}
+.inv-msg{font-size:.85rem;color:var(--stamp);min-height:0;margin:0}
+.invbox{border:1px solid var(--rule);border-radius:8px;padding:14px;display:flex;flex-direction:column;gap:10px;background:var(--soft)}
+.invbox h3{margin:0;font-size:.8rem;letter-spacing:.08em;text-transform:uppercase}
+.invbox p{margin:0;font-size:.85rem;color:var(--muted)}
+.invbox .inv-st{color:var(--ink);font-weight:600}
+.invbox .row2{flex-wrap:wrap}
+body.ro #pSlide,body.ro #skipLunch,body.ro #undoBtn,body.ro #locGps,body.ro #locArrow,body.ro #copyC,body.ro #tcReset,body.ro #lunchModal{display:none!important}
+body.ro .tbtn,body.ro .chip,body.ro #slots select,body.ro #graceChk{pointer-events:none}
+body.ro .tbtn{background:transparent}
 .modal-box.tpbox{max-width:360px;width:calc(100% - 24px);border-top:0;border-radius:14px;gap:0}
 .modal-box .tp-apb{width:56px;height:32px;padding:0;border-radius:999px;border:1.5px solid var(--rule);background:var(--card);color:var(--ink);font-size:.85rem}
 .modal-box .tp-apb[aria-pressed="true"]{background:var(--go);border-color:var(--go);color:var(--go-ink)}
@@ -462,6 +481,7 @@ textarea#copybox{width:100%;font-family:var(--mono);font-size:.72rem;min-height:
 </style>
 
 <div class="wrap" id="pcView">
+<div class="sharebar" id="shareBar" hidden role="status"><span class="sb-eye" aria-hidden="true">👁</span><span id="shareTxt"></span><button type="button" id="shareExit">My time cards</button></div>
   <header>
     <div>
       <div class="sub">Weekly time card</div>
@@ -588,6 +608,10 @@ textarea#copybox{width:100%;font-family:var(--mono);font-size:.72rem;min-height:
     <div id="acctIn" hidden class="btns">
       <p>Signed in as <b id="a-who"></b></p>
       <button class="link" type="button" id="a-signout">Sign out</button>
+    </div>
+    <div id="sharedBox" class="sharedbox" hidden>
+      <h3>Shared with you</h3>
+      <div id="sharedList"></div>
     </div>
   </section>
 
@@ -819,6 +843,17 @@ textarea#copybox{width:100%;font-family:var(--mono);font-size:.72rem;min-height:
     </div>
   </div>
 </div>
+<div class="modal" id="invModal" hidden role="alertdialog" aria-modal="true" aria-labelledby="invTitle" aria-describedby="invBody">
+  <div class="modal-box grace-box">
+    <h2 id="invTitle">You've been invited</h2>
+    <p id="invBody"></p>
+    <p id="invMsg" class="inv-msg" role="status"></p>
+    <button type="button" id="invYes" class="g-yes">Accept</button>
+    <button type="button" id="invResend" class="g-no" hidden>Send the link again</button>
+    <button type="button" id="invLater" class="g-no">Not now</button>
+    <button type="button" id="invNo" class="g-no">Decline</button>
+  </div>
+</div>
 <div class="modal" id="graceModal" hidden role="alertdialog" aria-modal="true" aria-labelledby="graceTitle" aria-describedby="graceBody">
   <div class="modal-box grace-box">
     <h2 id="graceTitle">Was grace requested?</h2>
@@ -853,7 +888,13 @@ let weekStart=0;
 let store=null;         // {save(k,obj), remove(k)}
 const lastPunch=[];     // undo stack of {k, field}
 
-function ls(get,k,v){try{ if(get) return localStorage.getItem(k); localStorage.setItem(k,v);}catch(e){} return null}
+function ls(get,k,v){try{ if(get) return localStorage.getItem(k);
+  if(typeof share!=="undefined"&&share&&/^pc-(days|tc|self|curemp)$/.test(k))return null;   // a shared time card is never saved over your own copy
+  localStorage.setItem(k,v);}catch(e){} return null}
+// ---------- Sharing: viewing a time card someone shared with you ----------
+var share=null;        // {adminUid, slug, emp, tier, adminName, inviteId} while viewing someone else's records
+var cloud=null;        // {fsdb, user} once signed in
+function roBlock(){if(share&&share.tier==="view"){toast("View only. Ask "+(share.adminName||"your admin")+" to make changes.");return true}return false}
 try{ const ws=ls(true,"pc-weekstart"); if(ws!==null) weekStart=+ws; }catch(e){}
 try{ const c=ls(true,"pc-days"); if(c) days=JSON.parse(c)||{}; }catch(e){days={}}
 // ---------- Each crew member has their own timecard ----------
@@ -1040,6 +1081,7 @@ function taText(t){
 }
 function showTA(t){$("taBody").textContent=taText(t);$("taModal").hidden=false;$("taOk").focus()}
 function setRec(k,rec){
+  if(roBlock()){render();return}
   const taBefore=taFor(k);
   // Lunch moved out of the grace window: forget any earlier answer so it can be asked again
   if(rec.graceNo&&!graceWin(rec)){rec=Object.assign({},rec);delete rec.graceNo;graceAsked.delete(k)}
@@ -1069,6 +1111,13 @@ function punch(field){
   toast(msg+" at "+fmt12(rec[field]));
 }
 
+function applyRO(){
+  const ro=!!(share&&share.tier==="view");document.body.classList.toggle("ro",ro);
+  ["f-note","f-loc"].forEach(id=>{const e=$(id);if(e)e.readOnly=ro});
+  ["f-project","f-emp","f-job"].forEach(id=>{const e=$(id);if(e)e.disabled=ro});
+  const sb=$("shareBar");sb.hidden=!share;
+  if(share)$("shareTxt").textContent=(share.adminName||"Your admin")+"'s records for "+share.emp+(ro?" · View only":"");
+}
 function render(){
   const today=key(new Date());
   const isToday=selected===today;
@@ -1854,13 +1903,16 @@ function fillTC(){
   });
   recalcTC();
   applySig();
+  if(share&&share.tier==="view")document.querySelectorAll("#sheet input,#sheet textarea").forEach(i=>{i.readOnly=true});
   $("tcHint").textContent="Week ending "+comp["h-weekend"]+", filled in with only what you entered, plus each day's total hours. Tap any box to type in it; your changes are saved.";
 }
 // The time card does no pay math: 1X / 1.5X / 2X, rates, totals and Total Amount are yours to fill in
 function recalcTC(){}
 const tcTimers={};
 function saveTC(id){
+  if(share&&share.tier==="view")return;
   clearTimeout(tcTimers[id]);
+  if(id==="tclists"&&typeof publishAllShared==="function")setTimeout(publishAllShared,900);
   tcTimers[id]=setTimeout(()=>{ls(false,"pc-tc",JSON.stringify(tcDocs));if(store){tcDocs[id]?store.save(id,tcDocs[id]):store.remove(id)}},700);
 }
 $("sheet").addEventListener("input",e=>{
@@ -2081,9 +2133,97 @@ function openAdd(kind,editName){
       if(mode==="check"){if(k==="defjob"){const ee=empEntry();el.checked=!!(ee&&ee.defaultJob&&ee.defaultJob.toLowerCase()===cur.name.toLowerCase())}else el.checked=!!cur[k]}
       else el.value=cur[k]||""});
   }
+  if(kind==="emp"&&cur&&!share)buildInviteBox(cur);
+  // Viewing a shared time card: the details show, but can't be changed
+  const ro=!!(share&&share.tier==="view");
+  document.querySelectorAll("#addForm input,#addForm select,#addForm textarea").forEach(e=>{e.disabled=ro});
+  document.querySelectorAll("#addForm .sigbtn,#addForm #add-sigdel,#xBoxes button").forEach(e=>{e.disabled=ro});
+  $("addSave").hidden=ro;$("addCancel").textContent=ro?"Close":"Cancel";
+  if(ro){$("addTitle").textContent={emp:"Your details",job:"Your job",project:"The project"}[kind]||$("addTitle").textContent;$("addSub").textContent="Shared by "+share.adminName+". View only: ask them to make changes."}
   $("pcView").hidden=true;$("addView").hidden=false;window.scrollTo(0,0);
-  setTimeout(()=>$("add-name").focus(),50);
+  if(!ro)setTimeout(()=>$("add-name").focus(),50);
 }
+var adminInvites={};   // slug -> invite this account has sent
+const TIER_NAMES={view:"View only",approve:"Edit with approval",full:"Full personal access",admin:"Additional admin"};
+function buildInviteBox(emp){
+  const tail=$("addTail"),box=document.createElement("div");box.className="invbox";box.id="invBox";
+  const s=slug(emp.name);
+  const h=document.createElement("h3");h.textContent="Share this time card";box.appendChild(h);
+  const p=document.createElement("p");p.textContent="Invite "+emp.name+" to see the times and details you keep for them. They'll need a Punch Card account with this email.";box.appendChild(p);
+  if(!cloud){const n=document.createElement("p");n.className="inv-st";n.textContent="Sign in to send invites.";box.appendChild(n);tail.appendChild(box);return}
+  if(sameName(emp.name,selfEmp)){const n=document.createElement("p");n.className="inv-st";n.textContent="This is you, so there's no one to invite.";box.appendChild(n);tail.appendChild(box);return}
+  const fe=document.createElement("div");fe.className="fld";
+  const le=document.createElement("label");le.htmlFor="inv-email";le.textContent="Their email";
+  const ie=document.createElement("input");ie.type="email";ie.id="inv-email";ie.autocomplete="off";ie.inputMode="email";ie.value=emp.email||"";
+  fe.appendChild(le);fe.appendChild(ie);box.appendChild(fe);
+  const ft=document.createElement("div");ft.className="fld";
+  const lt=document.createElement("label");lt.htmlFor="inv-tier";lt.textContent="Access";
+  const st=document.createElement("select");st.id="inv-tier";
+  [["view","View only: they see their info and time cards, can't edit"],["approve","Edit with approval (coming soon)"],["full","Full personal access (coming soon)"],["admin","Additional admin (coming soon)"]].forEach(([v,l])=>{const o=document.createElement("option");o.value=v;o.textContent=l;if(v!=="view")o.disabled=true;st.appendChild(o)});
+  ft.appendChild(lt);ft.appendChild(st);box.appendChild(ft);
+  const status=document.createElement("p");status.className="inv-st";status.id="inv-status";box.appendChild(status);
+  const row=document.createElement("div");row.className="row2";
+  const send=document.createElement("button");send.type="button";send.className="sigbtn";send.id="inv-send";send.textContent="Send invite";
+  const again=document.createElement("button");again.type="button";again.className="link";again.id="inv-again";again.textContent="Email them again";
+  const rm=document.createElement("button");rm.type="button";rm.className="link";rm.id="inv-remove";rm.textContent="Remove access";
+  row.appendChild(send);row.appendChild(again);row.appendChild(rm);box.appendChild(row);
+  tail.appendChild(box);
+  send.addEventListener("click",()=>sendInvite(emp));
+  again.addEventListener("click",()=>{const iv=adminInvites[s];if(iv)openInviteEmail(iv)});
+  rm.addEventListener("click",()=>removeInvite(s));
+  updInviteBox(s);
+}
+function updInviteBox(s){
+  const st=$("inv-status");if(!st)return;const iv=adminInvites[s];
+  $("inv-again").hidden=!(iv&&iv.status==="pending");$("inv-remove").hidden=!iv;
+  $("inv-send").textContent=iv?"Send a new invite":"Send invite";
+  if(!iv){st.textContent="Not shared yet.";return}
+  if(iv.tier)$("inv-tier").value=iv.tier;
+  if(!$("inv-email").matches(":focus"))$("inv-email").value=iv.email;
+  st.textContent=iv.status==="accepted"?"Shared with "+iv.email+" · "+TIER_NAMES[iv.tier]:
+    iv.status==="declined"?iv.email+" declined the invite.":"Invite sent to "+iv.email+" · waiting for them to accept";
+}
+function openInviteEmail(iv){
+  const link=location.origin+location.pathname;
+  const body="Hi "+iv.emp.split(" ")[0]+",\n\nI've shared your time cards with you on Punch Card ("+TIER_NAMES[iv.tier].toLowerCase()+").\n\n"+
+    "1. Open "+link+" on your phone.\n"+
+    "2. If you don't have an account, tap Create an account and use this email address: "+iv.email+"\n   If you already have one, sign in with it.\n"+
+    "3. Check your email for a link to verify your address, and tap it.\n"+
+    "4. Back in Punch Card, accept the invite from "+iv.adminName+".\n\n"+
+    "To keep it on your home screen: on iPhone, tap Share then Add to Home Screen. On Android, tap the menu then Install app.\n\nThanks,\n"+iv.adminName;
+  location.href="mailto:"+encodeURIComponent(iv.email)+"?subject="+encodeURIComponent("Your time cards on Punch Card")+"&body="+encodeURIComponent(body);
+}
+function sendInvite(emp){
+  const em=($("inv-email").value||"").trim().toLowerCase(),s=slug(emp.name);
+  if(!/^\S+@\S+\.\S+$/.test(em)){toast("Enter their email address first.");$("inv-email").focus();return}
+  if(cloud.user.email&&em===cloud.user.email.toLowerCase()){toast("That's your own email. Use theirs.");return}
+  const id=cloud.user.uid+"_"+s,old=adminInvites[s];
+  const iv={email:em,adminUid:cloud.user.uid,adminEmail:(cloud.user.email||"").toLowerCase(),adminName:selfEmp||cloud.user.email||"Your admin",emp:emp.name,slug:s,tier:$("inv-tier").value||"view",status:"pending",created:Date.now()};
+  const done=()=>{adminInvites[s]=Object.assign({id},iv);updInviteBox(s);publishShared(s);toast("Invite saved. Your email app opens next.");setTimeout(()=>openInviteEmail(iv),400)};
+  const ref=cloud.fsdb.collection("invites").doc(id);
+  // A new invite replaces the old one; whoever had access loses it until they accept again
+  const drop=old&&old.inviteeUid?cloud.fsdb.collection("users").doc(cloud.user.uid).collection("grants").doc(old.inviteeUid).delete().catch(()=>{}):Promise.resolve();
+  drop.then(()=>ref.set(iv)).then(done).catch(()=>toast("Couldn't save the invite. Check your connection."));
+}
+function removeInvite(s){
+  const iv=adminInvites[s];if(!iv)return;
+  const b=$("inv-remove");
+  if(b.dataset.armed!=="1"){b.dataset.armed="1";b.textContent="Tap again to remove "+iv.email;setTimeout(()=>{if(b.isConnected){b.dataset.armed="";b.textContent="Remove access"}},3500);return}
+  b.dataset.armed="";
+  const g=iv.inviteeUid?cloud.fsdb.collection("users").doc(cloud.user.uid).collection("grants").doc(iv.inviteeUid).delete():Promise.resolve();
+  g.then(()=>cloud.fsdb.collection("invites").doc(iv.id).delete()).then(()=>{delete adminInvites[s];updInviteBox(s);toast("Access removed")}).catch(()=>toast("Couldn't remove access. Check your connection."));
+}
+// What an invitee can read: their own employee details, and the jobs, projects and header used on their days
+function publishShared(s){
+  if(!cloud||share)return;
+  const L=tcDocs.tclists||{},emp=(L.emp||[]).find(e=>slug(e.name)===s);if(!emp)return;
+  const jobs=new Set(),projs=new Set();
+  Object.keys(allDays).forEach(k=>{if(k.endsWith("~"+s)){const r=allDays[k];if(r.job)jobs.add(r.job.toLowerCase());if(r.project)projs.add(r.project.toLowerCase())}});
+  const pick=(list,set)=>(list||[]).filter(e=>e.name&&set.has(e.name.toLowerCase()));
+  const doc={emp,jobs:pick(L.job,jobs),projects:pick(L.project,projs),hdr:tcDocs.tchdr||{},adminName:selfEmp||cloud.user.email||"",updated:Date.now()};
+  cloud.fsdb.collection("users").doc(cloud.user.uid).collection("shared").doc(s).set(JSON.parse(JSON.stringify(doc))).catch(()=>{});
+}
+function publishAllShared(){Object.keys(adminInvites).forEach(publishShared)}
 function closeAdd(){$("addView").hidden=true;$("pcView").hidden=false;addKind=null;render();window.scrollTo(0,0)}
 $("addBack").addEventListener("click",closeAdd);
 ["project","emp","job"].forEach(kd=>$("g-"+kd).addEventListener("click",()=>{const v=$("f-"+kd).value;openAdd(kd,v&&v.indexOf("__")!==0?v:null)}));
@@ -2602,31 +2742,56 @@ if(!configured||typeof firebase==="undefined"){
     selfEmp=emp.name;curEmp=emp.name;ls(false,"pc-self",selfEmp);ls(false,"pc-curemp",curEmp);
     const tk=key(new Date());allDays[tk]=Object.assign({},allDays[tk],{emp:emp.name},job.name?{job:job.name}:{});ls(false,"pc-days",JSON.stringify(allDays));buildView();
     msg("");$("pf-save").disabled=true;$("pf-save").textContent="Creating your account…";
-    auth.createUserWithEmailAndPassword(emp.email,pw).catch(e=>{msg(errText(e))}).finally(()=>{$("pf-save").disabled=false;$("pf-save").textContent="Create account"});
+    auth.createUserWithEmailAndPassword(emp.email,pw).then(c=>{try{c&&c.user&&c.user.sendEmailVerification().catch(()=>{})}catch(e){}}).catch(e=>{msg(errText(e))}).finally(()=>{$("pf-save").disabled=false;$("pf-save").textContent="Create account"});
   });
   // Signing out clears this device's copy so the next person starts fresh
-  $("a-signout").addEventListener("click",()=>auth.signOut().then(()=>{allDays={};days={};tcDocs={};selfEmp="";curEmp="";ls(false,"pc-days","{}");ls(false,"pc-tc","{}");ls(false,"pc-self","");ls(false,"pc-curemp","");render()}));
-  let unsub=null;
+  $("a-signout").addEventListener("click",()=>auth.signOut().then(()=>{share=null;applyRO();allDays={};days={};tcDocs={};selfEmp="";curEmp="";ls(false,"pc-days","{}");ls(false,"pc-tc","{}");ls(false,"pc-self","");ls(false,"pc-curemp","");render()}));
+  let unsub=null,unsubInv=null,unsubSent=null;
   onlyView("signView");
   auth.onAuthStateChanged(u=>{
     if(unsub){unsub();unsub=null}
+    [unsubInv,unsubSent].forEach(f=>{if(f)f()});unsubInv=unsubSent=null;
     store=null;assetsNS=null;
-    if(!u){$("acctIn").hidden=true;$("s-pass").value="";onlyView("signView");note.textContent="Saved on this device";return}
+    if(share){share=null;applyRO()}
+    if(!u){cloud=null;$("acctIn").hidden=true;$("sharedBox").hidden=true;$("s-pass").value="";onlyView("signView");note.textContent="Saved on this device";return}
+    cloud={fsdb,user:u,auth};
     $("acctIn").hidden=false;$("a-who").textContent=u.email||"you";
     enableLocalPhotos();onlyView("pcView");render();
+    attachOwn(u);
+    // Invites sent to this email, and invites this account has sent
+    const em=(u.email||"").toLowerCase();
+    unsubInv=fsdb.collection("invites").where("email","==",em).onSnapshot(sn=>{
+      myInvites={};sn.docs.forEach(d=>{myInvites[d.id]=Object.assign({id:d.id},d.data())});
+      drawSharedList();maybeShowInvite();
+    },()=>{});
+    unsubSent=fsdb.collection("invites").where("adminUid","==",u.uid).onSnapshot(sn=>{
+      adminInvites={};sn.docs.forEach(d=>{const v=d.data();adminInvites[v.slug]=Object.assign({id:d.id},v)});
+      const open=$("invBox");if(open&&addEdit)updInviteBox(slug(addEdit));
+    },()=>{});
+  });
+  // ---------- Your own records ----------
+  function attachOwn(u){
+    if(unsub){unsub();unsub=null}
     const col=fsdb.collection("users").doc(u.uid).collection("days");
     note.textContent="Syncing…";
+    let tagged=false;
     unsub=col.onSnapshot({includeMetadataChanges:true},snap=>{
       note.textContent=snap.metadata.fromCache?"Offline, will sync when connected":(snap.metadata.hasPendingWrites?"Syncing…":"Synced");
       const remote={};snap.docs.forEach(d=>{if(/^\d{4}-\d{2}-\d{2}(~[a-z0-9-]+)?$/.test(d.id))remote[d.id]=d.data()});
       const remoteIds=new Set(snap.docs.map(d=>d.id));
       snap.docs.forEach(d=>{if(d.id.indexOf("tc")===0)tcDocs[d.id]=Object.assign({},d.data())});
+      // A crew member's days and time card weeks carry their name tag, so a shared time card can find them
+      const tag=(k,v)=>{const m=k.match(/~([a-z0-9-]+)$/);return m?Object.assign({},v,{sh:m[1]}):v};
       if(!store){
         // First sync on this device: send up anything entered here (including a new profile) that the account doesn't have yet
-        Object.keys(allDays).forEach(k=>{if(!remote[k]){const v=allDays[k];col.doc(k).set(v).catch(()=>{});remote[k]=v}});
-        Object.keys(tcDocs).forEach(k=>{if(!remoteIds.has(k))col.doc(k).set(tcDocs[k]).catch(()=>{})});
-        store={save:(k,v)=>col.doc(k).set(v).catch(()=>{note.textContent="Couldn't sync, saved on this device"}),
+        Object.keys(allDays).forEach(k=>{if(!remote[k]){const v=allDays[k];col.doc(k).set(tag(k,v)).catch(()=>{});remote[k]=v}});
+        Object.keys(tcDocs).forEach(k=>{if(!remoteIds.has(k))col.doc(k).set(tag(k,tcDocs[k])).catch(()=>{})});
+        store={save:(k,v)=>col.doc(k).set(tag(k,v)).catch(()=>{note.textContent="Couldn't sync, saved on this device"}),
                remove:k=>col.doc(k).delete().catch(()=>{})};
+      }
+      if(!snap.metadata.fromCache){
+        snap.docs.forEach(d=>{const m=d.id.match(/~([a-z0-9-]+)$/);if(m&&d.data().sh!==m[1])col.doc(d.id).set({sh:m[1]},{merge:true}).catch(()=>{})});
+        if(!tagged){tagged=true;setTimeout(publishAllShared,1500)}
       }
       ls(false,"pc-tc",JSON.stringify(tcDocs));
       if(!$("tcView").hidden&&!$("sheet").contains(document.activeElement))fillTC();
@@ -2640,10 +2805,83 @@ if(!configured||typeof firebase==="undefined"){
         if(typeof sd.dec==="boolean"&&sd.dec!==decOn){decOn=sd.dec;ch=true}
         if(ch){ls(false,"pc-mil",milOn?"1":"0");ls(false,"pc-dec",decOn?"1":"0");applyMode()}
       }
-      allDays={};Object.keys(remote).forEach(k=>{allDays[k]=Object.assign({},remote[k])});
+      allDays={};Object.keys(remote).forEach(k=>{const v=Object.assign({},remote[k]);delete v.sh;allDays[k]=v});
       ls(false,"pc-days",JSON.stringify(allDays));buildView();
       render();
     },()=>{note.textContent="Sync stopped. Sign out and back in to retry."});
+  }
+  // ---------- Someone else's records, shared with you ----------
+  let unsubShare=null;
+  function enterShare(iv){
+    if(unsub){unsub();unsub=null}if(unsubShare){unsubShare();unsubShare=null}
+    saveNote();store=null;
+    share={adminUid:iv.adminUid,slug:iv.slug,emp:iv.emp,tier:iv.tier||"view",adminName:iv.adminName,inviteId:iv.id};
+    allDays={};days={};tcDocs={};selfEmp="";curEmp=iv.emp;lastPunch.length=0;
+    selected=key(new Date());weekOffset=0;buildView();applyRO();render();window.scrollTo(0,0);
+    note.textContent="Loading "+iv.adminName+"'s records…";
+    const base=fsdb.collection("users").doc(iv.adminUid);
+    base.collection("shared").doc(iv.slug).get().then(d=>{if(!share||share.slug!==iv.slug)return;const v=d.exists?d.data():{};
+      tcDocs=Object.assign({},tcDocs,{tclists:{emp:v.emp?[v.emp]:[{name:iv.emp}],job:v.jobs||[],project:v.projects||[]},tchdr:v.hdr||{}});render();
+      if(!$("tcView").hidden)fillTC()}).catch(()=>{});
+    unsubShare=base.collection("days").where("sh","==",iv.slug).onSnapshot(snap=>{
+      if(!share)return;
+      const nd={};snap.docs.forEach(d=>{const v=Object.assign({},d.data());delete v.sh;if(d.id.indexOf("tc")===0)tcDocs[d.id]=v;else if(/^\d{4}-\d{2}-\d{2}~/.test(d.id))nd[d.id]=v});
+      allDays=nd;buildView();render();if(!$("tcView").hidden&&!$("sheet").contains(document.activeElement))fillTC();
+      note.textContent="Viewing "+iv.adminName+"'s records · up to date";
+    },()=>{note.textContent="Couldn't load the shared time card. Your access may have been removed.";toast("Couldn't open the shared time card. Your access may have been removed.");exitShare()});
+  }
+  function exitShare(){
+    if(unsubShare){unsubShare();unsubShare=null}
+    if(!share)return;share=null;
+    try{allDays=JSON.parse(ls(true,"pc-days")||"{}")||{}}catch(e){allDays={}}
+    try{tcDocs=JSON.parse(ls(true,"pc-tc")||"{}")||{}}catch(e){tcDocs={}}
+    selfEmp=ls(true,"pc-self")||"";curEmp=ls(true,"pc-curemp")||"";
+    selected=key(new Date());weekOffset=0;buildView();applyRO();render();window.scrollTo(0,0);
+    if(cloud)attachOwn(cloud.user);
+  }
+  $("shareExit").addEventListener("click",()=>{if(!$("tcView").hidden)$("tcBack").click();exitShare();toast("Back to your time cards")});
+  // ---------- Invites to you ----------
+  let myInvites={},invShown=new Set(),invCur=null;
+  function drawSharedList(){
+    const box=$("sharedList");box.textContent="";
+    const list=Object.values(myInvites).filter(v=>v.status==="accepted"&&v.inviteeUid===cloud.user.uid||v.status==="pending");
+    $("sharedBox").hidden=!list.length;
+    list.forEach(v=>{
+      const it=document.createElement("div");it.className="sh-item";
+      const sp=document.createElement("span");sp.textContent=v.adminName+"'s records for "+v.emp;
+      const sm=document.createElement("small");sm.textContent=v.status==="pending"?"Invite waiting for you":TIER_NAMES[v.tier]||"";sp.appendChild(sm);
+      const b=document.createElement("button");b.type="button";b.textContent=v.status==="pending"?"Review invite":"Open";
+      b.addEventListener("click",()=>{if(v.status==="pending")showInvite(v);else enterShare(v)});
+      it.appendChild(sp);it.appendChild(b);box.appendChild(it);
+    });
+  }
+  function maybeShowInvite(){
+    if(!$("invModal").hidden)return;
+    const v=Object.values(myInvites).find(x=>x.status==="pending"&&!invShown.has(x.id));
+    if(v)showInvite(v);
+  }
+  function showInvite(v){
+    invCur=v;invShown.add(v.id);
+    const ver=!!cloud.user.emailVerified;
+    $("invBody").textContent=v.adminName+" ("+v.adminEmail+") invited you to see your time cards and details for "+v.emp+". Access: "+(TIER_NAMES[v.tier]||"View only")+".";
+    $("invMsg").textContent=ver?"":"First verify your email: tap the link we sent to "+cloud.user.email+", then tap Accept.";
+    $("invResend").hidden=ver;$("invModal").hidden=false;$("invYes").focus();
+  }
+  function closeInvite(){$("invModal").hidden=true;invCur=null;setTimeout(maybeShowInvite,300)}
+  $("invLater").addEventListener("click",closeInvite);
+  $("invResend").addEventListener("click",()=>{cloud.user.sendEmailVerification().then(()=>{$("invMsg").textContent="Link sent to "+cloud.user.email+". Tap it, then come back and tap Accept."}).catch(()=>{$("invMsg").textContent="Couldn't send the link. Wait a minute and try again."})});
+  $("invNo").addEventListener("click",()=>{const v=invCur;closeInvite();fsdb.collection("invites").doc(v.id).update({status:"declined",inviteeUid:cloud.user.uid}).then(()=>toast("Invite declined")).catch(()=>toast("Couldn't decline. Check your connection."))});
+  $("invYes").addEventListener("click",async()=>{
+    const v=invCur,u=cloud.user;
+    try{await u.reload();await u.getIdToken(true)}catch(e){}
+    if(!auth.currentUser||!auth.currentUser.emailVerified){$("invMsg").textContent="Your email isn't verified yet. Tap the link we sent to "+u.email+", then tap Accept again.";$("invResend").hidden=false;return}
+    $("invYes").disabled=true;$("invMsg").textContent="";
+    try{
+      await fsdb.collection("users").doc(v.adminUid).collection("grants").doc(u.uid).set({slug:v.slug,emp:v.emp,tier:v.tier,invite:v.id,email:(u.email||"").toLowerCase(),at:Date.now()});
+      await fsdb.collection("invites").doc(v.id).update({status:"accepted",inviteeUid:u.uid});
+      closeInvite();toast("Invite accepted");enterShare(Object.assign({},v,{status:"accepted",inviteeUid:u.uid}));
+    }catch(e){$("invMsg").textContent="Couldn't accept the invite. Check your connection and try again."}
+    finally{$("invYes").disabled=false}
   });
 }
 
