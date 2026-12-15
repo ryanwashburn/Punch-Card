@@ -16,6 +16,16 @@ service cloud.firestore {
     match /users/{userId}/shared/{empSlug} {
       allow read: if hasGrant(userId) && grant(userId).slug == empSlug;
     }
+    match /users/{userId}/changes/{cid} {
+      allow read: if hasGrant(userId) && resource.data.by == request.auth.uid;
+      allow create, update: if hasGrant(userId) && grant(userId).tier == 'approve'
+        && request.resource.data.by == request.auth.uid
+        && request.resource.data.slug == grant(userId).slug
+        && request.resource.data.status in ['pending', 'withdrawn']
+        && cid == request.auth.uid + '_' + request.resource.data.key
+        && (request.resource.data.key == 'emp' || request.resource.data.key.matches('[0-9]{4}-[0-9]{2}-[0-9]{2}~' + grant(userId).slug))
+        && (resource == null || resource.data.by == request.auth.uid);
+    }
     match /users/{userId}/grants/{gid} {
       allow read, delete: if signedIn() && request.auth.uid == gid;
       allow create: if signedIn() && request.auth.uid == gid && request.auth.token.email_verified == true
