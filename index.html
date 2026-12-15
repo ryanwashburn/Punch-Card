@@ -2296,7 +2296,11 @@ function publishShared(s){
   const jobs=new Set(),projs=new Set();
   Object.keys(allDays).forEach(k=>{if(k.endsWith("~"+s)){const r=allDays[k];if(r.job)jobs.add(r.job.toLowerCase());if(r.project)projs.add(r.project.toLowerCase())}});
   const pick=(list,set)=>(list||[]).filter(e=>e.name&&set.has(e.name.toLowerCase()));
-  const doc={emp,jobs:pick(L.job,jobs),projects:pick(L.project,projs),hdr:tcDocs.tchdr||{},adminName:selfEmp||cloud.user.email||"",updated:Date.now()};
+  // A job title is shared by everyone who has it, so leave out anyone's car and kit inventory; keep the rates
+  const jobs2=pick(L.job,jobs).map(j=>{const c=Object.assign({},j);delete c.car;if(c.kit){c.kit=Object.assign({},c.kit);delete c.kit.items}delete c.deptadmin;return c});
+  // From your time card header, only the production details: never your own name, ID numbers, job or rate
+  const H=tcDocs.tchdr||{},hdr={};["prod","picture","acct","location","foreign"].forEach(k=>{if(H[k])hdr[k]=H[k]});
+  const doc={emp,jobs:jobs2,projects:pick(L.project,projs),hdr,adminName:selfEmp||cloud.user.email||"",updated:Date.now()};
   cloud.fsdb.collection("users").doc(cloud.user.uid).collection("shared").doc(s).set(JSON.parse(JSON.stringify(doc))).catch(()=>{});
 }
 function publishAllShared(){Object.keys(adminInvites).forEach(publishShared)}
