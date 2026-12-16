@@ -491,9 +491,7 @@ tr.sel td:first-child{box-shadow:inset 4px 0 0 var(--hl)}
 td.diag{position:relative}
 td.diag input:not(:focus){color:transparent}
 td.diag .mpn{position:absolute;font-family:var(--body);font-weight:600;font-variant-numeric:tabular-nums;color:#1c3f94;line-height:1;pointer-events:none}
-td.diag .mpn{font-size:18px}
-td.diag .mpn.two{font-size:13px}
-td.diag .mpn.three{font-size:10px}
+td.diag .mpn{font-size:12px}
 td.diag .mpA{left:3px;top:3px}
 td.diag .mpB{right:3px;bottom:3px}
 td.diag input:focus~.mpn{display:none}
@@ -2239,8 +2237,6 @@ function syncMP(){
     if(!a){a=document.createElement("span");a.className="mpn mpA";a.setAttribute("aria-hidden","true");b=document.createElement("span");b.className="mpn mpB";b.setAttribute("aria-hidden","true");td.append(a,b)}
     const v=inp.value.trim().split(/[\s\/]+/).filter(Boolean);
     a.textContent=v[0]||"";b.textContent=v[1]||"";
-    // Longer numbers get a smaller size so they stay inside their triangle
-    const len=Math.max(a.textContent.length,b.textContent.length);[a,b].forEach(s=>{s.classList.toggle("two",len===2);s.classList.toggle("three",len>2)});
   });
 }
 document.addEventListener("input",e=>{if(e.target.closest&&e.target.closest("td.diag"))syncMP()});
