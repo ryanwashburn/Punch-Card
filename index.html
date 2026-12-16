@@ -488,7 +488,15 @@ tr.sel td:first-child{box-shadow:inset 4px 0 0 var(--hl)}
 .grid td.c-rtype,.grid td.mpl{text-align:center;font-weight:800;font-size:15px}
 .grid .tl{border-left:2.5px solid #111!important}
 .grid td.c-call input,.grid td.c-m1o input,.grid td.c-m1i input,.grid td.c-m2o input,.grid td.c-m2i input,.grid td.c-wrap input{font-size:11.5px;padding:0;letter-spacing:-.02em}
-td.diag input{font-size:.82em}
+td.diag{position:relative}
+td.diag input:not(:focus){color:transparent}
+td.diag .mpn{position:absolute;font-family:var(--body);font-weight:600;font-variant-numeric:tabular-nums;color:#1c3f94;line-height:1;pointer-events:none}
+td.diag .mpn{font-size:18px}
+td.diag .mpn.two{font-size:13px}
+td.diag .mpn.three{font-size:10px}
+td.diag .mpA{left:3px;top:3px}
+td.diag .mpB{right:3px;bottom:3px}
+td.diag input:focus~.mpn{display:none}
 .diag{background:linear-gradient(to bottom right,transparent calc(50% - .8px),#111 calc(50% - .8px),#111 calc(50% + .8px),transparent calc(50% + .8px))}
 .grid tfoot td{border:0;padding:0;height:52px;vertical-align:middle}
 .grid tfoot td.bx{border:1px solid #111}
@@ -2222,7 +2230,21 @@ function fillTC(){
   $("tcHint").textContent=(multi?"This week has "+weekProjects().length+" projects, so each has its own time card. This one is "+(tcProj||weekProjects()[0])+". ":"")+"Week ending "+comp["h-weekend"]+", filled in with only what you entered, plus each day's total hours. Tap any box to type in it; your changes are saved.";
 }
 // The time card does no pay math: 1X / 1.5X / 2X, rates, totals and Total Amount are yours to fill in
-function recalcTC(){}
+function recalcTC(){syncMP()}
+// Meal penalty box: "1st 2nd" typed or filled in the box shows as two numbers, one in each triangle
+function syncMP(){
+  document.querySelectorAll("#sheet td.diag").forEach(td=>{
+    const inp=td.querySelector("input");if(!inp)return;
+    let a=td.querySelector(".mpA"),b=td.querySelector(".mpB");
+    if(!a){a=document.createElement("span");a.className="mpn mpA";a.setAttribute("aria-hidden","true");b=document.createElement("span");b.className="mpn mpB";b.setAttribute("aria-hidden","true");td.append(a,b)}
+    const v=inp.value.trim().split(/[\s\/]+/).filter(Boolean);
+    a.textContent=v[0]||"";b.textContent=v[1]||"";
+    // Longer numbers get a smaller size so they stay inside their triangle
+    const len=Math.max(a.textContent.length,b.textContent.length);[a,b].forEach(s=>{s.classList.toggle("two",len===2);s.classList.toggle("three",len>2)});
+  });
+}
+document.addEventListener("input",e=>{if(e.target.closest&&e.target.closest("td.diag"))syncMP()});
+document.addEventListener("focusout",e=>{if(e.target.closest&&e.target.closest("td.diag"))setTimeout(syncMP,0)});
 var tcTimers={};
 function saveTC(id){
   if(share){
