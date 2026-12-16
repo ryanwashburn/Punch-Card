@@ -11,8 +11,8 @@
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="Punch Card">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
-<meta name="theme-color" content="#e9eef2" media="(prefers-color-scheme: light)">
-<meta name="theme-color" content="#10161c" media="(prefers-color-scheme: dark)">
+<meta name="theme-color" content="#50c878" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#0f4d34" media="(prefers-color-scheme: dark)">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wght@400;500;600;700;800&family=Martian+Mono:wght@400;500;700&display=swap">
 <script src="config.js"></script>
@@ -24,23 +24,23 @@
 <style>
 /* Layout: one narrow column like a paper time card — today's punch slip on top, the week's card below, totals stamped at the foot */
 :root{
-  --bg:#e9eef2; --card:#fbfcfd; --ink:#18232e; --muted:#5e6d7a; --rule:#c9d3db;
+  --page:#50c878; --on-page:#0b2a1c; --bg:#e9eef2; --card:#fbfcfd; --ink:#18232e; --muted:#5e6d7a; --rule:#c9d3db;
   --stamp:#c8361f; --stamp-ink:#ffffff; --lunch:#2f6e8f; --ok:#2e7d4f; --soft:#f1f5f8; --warn:#b45309; --go:#117aca; --go-ink:#ffffff; --hl:#f2b705;
   --display:"Archivo",system-ui,sans-serif; --body:"Archivo",system-ui,sans-serif;
   --mono:"Martian Mono",ui-monospace,"SFMono-Regular",Menlo,monospace;
 }
 @media (prefers-color-scheme:dark){:root:not([data-theme="light"]){
-  --bg:#10161c; --card:#18212a; --ink:#e4ebf1; --muted:#93a3b1; --rule:#2c3946;
+  --page:#0f4d34; --on-page:#d6f5e4; --bg:#10161c; --card:#18212a; --ink:#e4ebf1; --muted:#93a3b1; --rule:#2c3946;
   --stamp:#ef5a3f; --stamp-ink:#160805; --lunch:#6fb3d6; --ok:#5cc28a; --soft:#1e2933; --warn:#f0a04b; --go:#3d9be0; --go-ink:#06182a; --hl:#f5c84c; color-scheme:dark}}
 :root[data-theme="dark"]{
-  --bg:#10161c; --card:#18212a; --ink:#e4ebf1; --muted:#93a3b1; --rule:#2c3946;
+  --page:#0f4d34; --on-page:#d6f5e4; --bg:#10161c; --card:#18212a; --ink:#e4ebf1; --muted:#93a3b1; --rule:#2c3946;
   --stamp:#ef5a3f; --stamp-ink:#160805; --lunch:#6fb3d6; --ok:#5cc28a; --soft:#1e2933; --warn:#f0a04b; --go:#3d9be0; --go-ink:#06182a; --hl:#f5c84c; color-scheme:dark}
 
 *{box-sizing:border-box}
 [hidden]{display:none!important}
-html{background:var(--bg)}
+html{background:var(--page)}
 img{max-width:100%}
-body{background:var(--bg);color:var(--ink);font-family:var(--body);font-size:15px;line-height:1.45;
+body{background:var(--page);color:var(--ink);font-family:var(--body);font-size:15px;line-height:1.45;
   padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));padding-top:calc(20px + env(safe-area-inset-top,0px));padding-bottom:calc(40px + env(safe-area-inset-bottom,0px));margin:0;font-size:15px;-webkit-text-size-adjust:100%}
 .wrap{max-width:560px;margin:0 auto;display:flex;flex-direction:column;gap:18px}
 header{display:flex;align-items:flex-end;justify-content:space-between;gap:12px;flex-wrap:wrap}
@@ -48,6 +48,7 @@ h1{font-family:var(--display);font-weight:800;font-size:1.7rem;letter-spacing:-.
 .sub{color:var(--muted);font-size:.8rem;letter-spacing:.08em;text-transform:uppercase;font-weight:600}
 .mono,.t{font-family:var(--mono);font-variant-numeric:tabular-nums}
 .note{font-size:.78rem;color:var(--muted)}
+body>section>.note,.wrap>.note,.wrap>header,.wrap>header .sub,.wrap>header .clock,body>section>header,body>section>header .sub,body>section>h1,body>section>p,.sign-brand,.sign-brand .sub{color:var(--on-page)}
 
 .slip{background:var(--card);border:1px solid var(--rule);border-radius:6px;padding:18px;display:flex;flex-direction:column;gap:16px;position:relative}
 .slip-head{display:flex;justify-content:space-between;align-items:baseline;gap:10px;flex-wrap:wrap;scroll-margin-top:calc(12px + env(safe-area-inset-top,0px))}
@@ -412,7 +413,7 @@ tr.sel td:first-child{box-shadow:inset 4px 0 0 var(--hl)}
 .foot:has(.gross) .total{font-size:clamp(1.15rem,5.2vw,1.6rem)}
 .foot:has(.gross) .total,.foot:has(.gross) .ot{white-space:nowrap}
 .copy{appearance:none;border:1.5px solid var(--ink);background:transparent;color:var(--ink);font:inherit;font-weight:700;font-size:.85rem;padding:9px 14px;border-radius:4px;cursor:pointer}
-.settings{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;font-size:.85rem;color:var(--muted)}
+.settings{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;font-size:.85rem;color:var(--on-page);font-weight:600}
 .settings select{font:inherit;padding:5px 8px;border:1px solid var(--rule);border-radius:4px;background:var(--card);color:var(--ink)}
 .export{appearance:none;width:100%;padding:16px;font-family:var(--display);font-weight:800;font-size:1.05rem;letter-spacing:.04em;text-transform:uppercase;border:2px solid var(--ink);background:var(--card);color:var(--ink);border-radius:6px;cursor:pointer}
 .export:hover{background:var(--ink);color:var(--bg)}
