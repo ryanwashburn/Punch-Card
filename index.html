@@ -494,6 +494,9 @@ td.diag .mpn{position:absolute;font-family:var(--body);font-weight:600;font-vari
 td.diag .mpn{font-size:12px}
 td.diag .mpA{left:3px;top:3px}
 td.diag .mpB{right:3px;bottom:3px}
+/* A single digit sits at the middle of its triangle */
+td.diag .mpA.one{left:33.3%;top:33.3%;transform:translate(-50%,-50%)}
+td.diag .mpB.one{left:66.7%;top:66.7%;right:auto;bottom:auto;transform:translate(-50%,-50%)}
 td.diag input:focus~.mpn{display:none}
 .diag{background:linear-gradient(to bottom right,transparent calc(50% - .8px),#111 calc(50% - .8px),#111 calc(50% + .8px),transparent calc(50% + .8px))}
 .grid tfoot td{border:0;padding:0;height:52px;vertical-align:middle}
@@ -2236,7 +2239,7 @@ function syncMP(){
     let a=td.querySelector(".mpA"),b=td.querySelector(".mpB");
     if(!a){a=document.createElement("span");a.className="mpn mpA";a.setAttribute("aria-hidden","true");b=document.createElement("span");b.className="mpn mpB";b.setAttribute("aria-hidden","true");td.append(a,b)}
     const v=inp.value.trim().split(/[\s\/]+/).filter(Boolean);
-    a.textContent=v[0]||"";b.textContent=v[1]||"";
+    a.textContent=v[0]||"";b.textContent=v[1]||"";a.classList.toggle("one",a.textContent.length===1);b.classList.toggle("one",b.textContent.length===1);
   });
 }
 document.addEventListener("input",e=>{if(e.target.closest&&e.target.closest("td.diag"))syncMP()});
