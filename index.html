@@ -1578,7 +1578,7 @@ function render(){
       if(c[2]){const s=document.createElement("small");s.textContent=c[2];if(c[3]){const jb=document.createElement("span");jb.className="jb";jb.textContent=c[3];s.appendChild(jb)}td.appendChild(s)}
       tr.appendChild(td);
     });
-    const pick=()=>{saveNote();selected=k;render();$("dayName").closest(".slip-head").scrollIntoView({behavior:"smooth",block:"start"})};
+    const pick=()=>{saveNote();selected=k;render();scrollToDay()};
     tr.addEventListener("click",pick);
     tr.addEventListener("keydown",e=>{if(e.key==="Enter"||e.key===" "){e.preventDefault();pick()}});
     tb.appendChild(tr);
@@ -1608,7 +1608,7 @@ function render(){
     const b=document.createElement("button");b.type="button";b.className="gross-miss";
     b.textContent=miss[kind]+(miss[kind]===1?" day needs":" days need")+what+" ›";
     b.setAttribute("aria-label",b.textContent.replace(" ›","")+". Go to the first one");
-    b.addEventListener("click",()=>{saveNote();selected=firstMiss[kind];render();$("dayName").closest(".slip-head").scrollIntoView({behavior:"smooth",block:"start"});
+    b.addEventListener("click",()=>{saveNote();selected=firstMiss[kind];render();scrollToDay();
       toast("Tap the pencil next to "+(kind==="rate"?"Job title to add the hourly rate":"Project name to choose the contract type"))});
     gn.appendChild(b)});
   const ot=$("ot");
@@ -2387,6 +2387,8 @@ function syncDayWords(){
   }
 }
 document.addEventListener("input",e=>{if(e.target.id&&/^g\d-(call|m1o|m1i|m2o|m2i|wrap)$/.test(e.target.id))syncDayWords()});
+// Jump to the day card, landing where the first flick stops (card's rounded top just below the screen edge)
+function scrollToDay(){const el=document.querySelector("#pcView .slip-day");if(el)window.scrollTo({top:Math.max(0,el.getBoundingClientRect().top+window.scrollY-10),behavior:"smooth"})}
 // Scroll stops: a flick that carries the page down past the date, or past the top of the weekly summary,
 // halts with that line at the top. Only momentum after the finger lifts is caught; flick again to go on.
 (function(){
