@@ -402,6 +402,10 @@ tr.sel td:first-child{box-shadow:inset 4px 0 0 var(--hl)}
 .total{font-family:var(--mono);font-size:1.6rem;font-weight:700;letter-spacing:-.02em}
 .ot{color:var(--stamp);font-size:.8rem;font-weight:700}
 .gross{text-align:right;margin-left:auto;min-width:0}
+#f-emp,#wkEmp{text-transform:uppercase}
+.tcprojbar{display:flex;gap:6px;flex-wrap:wrap;margin:0 0 10px}
+.tcprojbar button{appearance:none;border:1.5px solid var(--rule);background:var(--card);color:var(--ink);font:inherit;font-size:.88rem;font-weight:700;padding:8px 14px;border-radius:999px;cursor:pointer}
+.tcprojbar button[aria-selected="true"]{background:var(--go);border-color:var(--go);color:var(--go-ink)}
 .gross-note{font-size:.72rem;color:var(--muted);max-width:220px;margin-left:auto}
 .foot:has(.gross){flex-wrap:nowrap;align-items:flex-start}
 .foot:has(.gross) .total{font-size:clamp(1.15rem,5.2vw,1.6rem)}
@@ -579,12 +583,12 @@ textarea#copybox{width:100%;font-family:var(--mono);font-size:.72rem;min-height:
         <div class="pickrow"><select id="f-project"></select><button type="button" class="gear" id="g-project" aria-label="Edit project" title="Edit project"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21.17 6.81a2.82 2.82 0 0 0-3.99-3.99L3.84 16.17a2 2 0 0 0-.5.83l-1.32 4.35a.5.5 0 0 0 .62.62l4.35-1.32a2 2 0 0 0 .83-.5z"/><path d="m15 5 4 4"/></svg></button></div>
       </div>
       <div class="job">
-        <label for="f-emp">Employee name</label>
-        <div class="pickrow"><select id="f-emp"></select><button type="button" class="gear" id="g-emp" aria-label="Edit employee" title="Edit employee"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21.17 6.81a2.82 2.82 0 0 0-3.99-3.99L3.84 16.17a2 2 0 0 0-.5.83l-1.32 4.35a.5.5 0 0 0 .62.62l4.35-1.32a2 2 0 0 0 .83-.5z"/><path d="m15 5 4 4"/></svg></button></div>
-      </div>
-      <div class="job">
         <label for="f-job">Job title</label>
         <div class="pickrow"><select id="f-job"></select><button type="button" class="gear" id="g-job" aria-label="Edit job title" title="Edit job title"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21.17 6.81a2.82 2.82 0 0 0-3.99-3.99L3.84 16.17a2 2 0 0 0-.5.83l-1.32 4.35a.5.5 0 0 0 .62.62l4.35-1.32a2 2 0 0 0 .83-.5z"/><path d="m15 5 4 4"/></svg></button></div>
+      </div>
+      <div class="job">
+        <label for="f-emp">Employee name</label>
+        <div class="pickrow"><select id="f-emp"></select><button type="button" class="gear" id="g-emp" aria-label="Edit employee" title="Edit employee"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21.17 6.81a2.82 2.82 0 0 0-3.99-3.99L3.84 16.17a2 2 0 0 0-.5.83l-1.32 4.35a.5.5 0 0 0 .62.62l4.35-1.32a2 2 0 0 0 .83-.5z"/><path d="m15 5 4 4"/></svg></button></div>
       </div>
     </div>
     <div class="slip-head">
@@ -735,6 +739,7 @@ textarea#copybox{width:100%;font-family:var(--mono);font-size:.72rem;min-height:
     </div>
     <p class="snd-status" id="snd-status" role="status"></p>
   </form>
+  <div class="tcprojbar" id="tcProjBar" role="tablist" aria-label="Time card for which project" hidden></div>
   <p class="tc-hint" id="tcHint"></p>
   <div class="tc-scroll" id="tcScroll">
     <div class="sheet" id="sheet">
@@ -2090,11 +2095,27 @@ function fmtTC(t){
   return milOn?String(H).padStart(2,"0")+":"+String(M).padStart(2,"0"):fmt12(t);
 }
 function hrsTxt(m){if(!m)return "";const h=m/60;return decOn?h.toFixed(1):String(+h.toFixed(2))}
+// One time card per project: the projects worked this week, in the order they first come up
+var tcProj="";
+function weekProjects(){const out=[];weekDays().forEach(d=>{const r=days[key(d)]||{};if(r.project&&ALLT_HAS(r)&&!out.some(x=>sameName(x,r.project)))out.push(r.project)});return out}
+function tcMulti(){return weekProjects().length>1}
+// A day belongs on the card for its project (a day with no project goes on the first one)
+function inCard(r){if(!tcMulti())return true;const ps=weekProjects();return sameName(r.project||ps[0],tcProj||ps[0])}
+// With several cards, each keeps its own typed-in boxes, including the project's header details
+const PROJ_HDR=new Set(["h-picture","h-prod","h-acct","h-location","h-foreign","h-job","h-rate","h-guar"]);
+function cellKey(id){return tcMulti()?"p~"+slug(tcProj||weekProjects()[0])+"|"+id:id}
+function drawProjBar(){
+  const bar=$("tcProjBar"),ps=weekProjects();bar.textContent="";bar.hidden=ps.length<2;if(ps.length<2){tcProj="";return}
+  if(!ps.some(x=>sameName(x,tcProj)))tcProj=ps[0];
+  ps.forEach(pn=>{const b=document.createElement("button");b.type="button";b.setAttribute("role","tab");b.textContent=pn;const on=sameName(pn,tcProj);b.setAttribute("aria-selected",String(on));
+    b.addEventListener("click",()=>{if(on)return;tcProj=pn;$("sendPanel").hidden=true;drawProjBar();fillTC();resetPdfBtn()});bar.appendChild(b)});
+}
 function fillTC(){
+  drawProjBar();
   const wd=weekDays(),wk=curWk(),ov=(tcDocs[wk]&&tcDocs[wk].cells)||{},hdr=tcDocs.tchdr||{};
   const comp={};let proj="",job="",emp="",loc="";const notes=[];const alc={car:0,kit:0,cell:0,pd:0};
   wd.forEach((d,i)=>{
-    const k=key(d),r=days[k]||{},p="g"+i+"-";
+    const k=key(d),r0=days[k]||{},p="g"+i+"-",r=inCard(r0)?r0:{};
     // Only what you entered goes on the card: no default State, and dates only on days with times
     if(ALLT_HAS(r))comp[p+"date"]=(d.getMonth()+1)+"/"+d.getDate();
     if(r.loc){const sl=splitLoc(r.loc);comp[p+"city"]=sl.city;if(sl.state)comp[p+"state"]=sl.state}
@@ -2133,15 +2154,17 @@ function fillTC(){
   comp["a1-1"]=dayTxt("Kit",alc.kit);comp["a1-3"]=dayTxt("Car",alc.car);comp["a3-3"]=dayTxt("Cell",alc.cell);
   comp["pd-days"]=alc.pd?String(alc.pd):"";
   const pdE=jE.pd||eE.pd;comp["pd-rate"]=alc.pd&&pdE&&+pdE.rate?(+pdE.rate).toFixed(2):"";
+  const multi=tcMulti();
   document.querySelectorAll("#sheet [data-scope]").forEach(inp=>{
     if(document.activeElement===inp)return;
-    if(inp.dataset.scope==="hdr"){const f=inp.id.slice(2);inp.value=(hdr[f]!=null&&hdr[f]!=="")?hdr[f]:(comp[inp.id]||"")}
-    else inp.value=(inp.id in ov)?ov[inp.id]:(comp[inp.id]||"");
+    const ck=cellKey(inp.id);
+    if(inp.dataset.scope==="hdr"&&!(multi&&PROJ_HDR.has(inp.id))){const f=inp.id.slice(2);inp.value=(hdr[f]!=null&&hdr[f]!=="")?hdr[f]:(comp[inp.id]||"")}
+    else inp.value=(ck in ov)?ov[ck]:(comp[inp.id]||"");
   });
   recalcTC();
   applySig();
   if(share){const can=share.tier==="admin"&&coPerm("sheet")==="edit";document.querySelectorAll("#sheet input,#sheet textarea").forEach(i=>{i.readOnly=!can})}
-  $("tcHint").textContent="Week ending "+comp["h-weekend"]+", filled in with only what you entered, plus each day's total hours. Tap any box to type in it; your changes are saved.";
+  $("tcHint").textContent=(multi?"This week has "+weekProjects().length+" projects, so each has its own time card. This one is "+(tcProj||weekProjects()[0])+". ":"")+"Week ending "+comp["h-weekend"]+", filled in with only what you entered, plus each day's total hours. Tap any box to type in it; your changes are saved.";
 }
 // The time card does no pay math: 1X / 1.5X / 2X, rates, totals and Total Amount are yours to fill in
 function recalcTC(){}
@@ -2158,8 +2181,8 @@ function saveTC(id){
 }
 $("sheet").addEventListener("input",e=>{
   const i=e.target;if(!i.dataset||!i.dataset.scope)return;
-  if(i.dataset.scope==="hdr"){tcDocs.tchdr=Object.assign({},tcDocs.tchdr,{[i.id.slice(2)]:i.value});saveTC("tchdr")}
-  else{const wk=curWk();const d=Object.assign({cells:{}},tcDocs[wk]);d.cells=Object.assign({},d.cells,{[i.id]:i.value});tcDocs[wk]=d;saveTC(wk)}
+  if(i.dataset.scope==="hdr"&&!(tcMulti()&&PROJ_HDR.has(i.id))){tcDocs.tchdr=Object.assign({},tcDocs.tchdr,{[i.id.slice(2)]:i.value});saveTC("tchdr")}
+  else{const wk=curWk();const d=Object.assign({cells:{}},tcDocs[wk]);d.cells=Object.assign({},d.cells,{[cellKey(i.id)]:i.value});tcDocs[wk]=d;saveTC(wk)}
   recalcTC();
 });
 let tcFit=false;
@@ -2181,7 +2204,7 @@ $("tcReset").addEventListener("click",()=>{
 let sendPdf=null;
 function weekMeta(){
   const wd=weekDays();let proj="",job="",emp="";
-  wd.forEach(d=>{const r=days[key(d)]||{};if(r.project)proj=r.project;if(r.job)job=r.job;if(r.emp)emp=r.emp});
+  wd.forEach(d=>{const r=days[key(d)]||{};if(!inCard(r))return;if(r.project)proj=r.project;if(r.job)job=r.job;if(r.emp)emp=r.emp});
   const L=tcDocs.tclists||{};const find=(kd,n)=>(L[kd]||[]).find(e=>e.name&&n&&e.name.toLowerCase()===n.toLowerCase())||{};
   const we=wd[6];
   return {proj,job,emp,pE:find("project",proj),jE:find("job",job),
@@ -2234,7 +2257,7 @@ $("sendPanel").addEventListener("submit",async e=>{
     const btn=$("snd-go");btn.disabled=true;sndStatus("Preparing the PDF…");
     try{
       const m=weekMeta();
-      const name=("Timecard-"+(m.emp||$("h-name").value.trim()||"week")+"-"+m.weKey).replace(/[^A-Za-z0-9-]+/g,"-")+".pdf";
+      const name=pdfName();
       sendPdf=await makeTimecardPdf(name);
       btn.textContent="Email PDF";
       sndStatus("PDF ready. Tap Email PDF.");
@@ -2263,21 +2286,27 @@ $("sendPanel").addEventListener("submit",async e=>{
 var savePdf=null;
 const IS_IOS=/iPad|iPhone|iPod/.test(navigator.userAgent)||(navigator.platform==="MacIntel"&&navigator.maxTouchPoints>1);
 function resetPdfBtn(){savePdf=null;const b=$("tcPdf");if(b)b.textContent="Export to PDF"}
-function pdfName(){const m=weekMeta();return ("Timecard-"+(m.emp||$("h-name").value.trim()||"week")+"-"+m.weKey).replace(/[^A-Za-z0-9-]+/g,"-")+".pdf"}
+function pdfName(){const m=weekMeta();return ("Timecard-"+(m.emp||$("h-name").value.trim()||"week")+(tcMulti()&&m.proj?"-"+m.proj:"")+"-"+m.weKey).replace(/[^A-Za-z0-9-]+/g,"-")+".pdf"}
 function downloadFile(f){const url=URL.createObjectURL(f);const a=document.createElement("a");a.href=url;a.download=f.name;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),60000)}
 $("tcPdf").addEventListener("click",async()=>{
   const btn=$("tcPdf");
   if(savePdf){
-    try{await navigator.share({files:[savePdf],title:savePdf.name});toast("Time card PDF saved")}
-    catch(err){if(!(err&&err.name==="AbortError")){downloadFile(savePdf);toast("PDF downloaded as "+savePdf.name)}}
+    const fs=Array.isArray(savePdf)?savePdf:[savePdf];
+    try{await navigator.share({files:fs,title:fs[0].name});toast(fs.length>1?"Time card PDFs saved":"Time card PDF saved")}
+    catch(err){if(!(err&&err.name==="AbortError")){fs.forEach((f,i)=>setTimeout(()=>downloadFile(f),i*400));toast(fs.length>1?"PDFs downloaded":"PDF downloaded as "+fs[0].name)}}
     return;
   }
   btn.disabled=true;btn.textContent="Preparing PDF…";
+  const keep=tcProj;
   try{
-    const f=await makeTimecardPdf(pdfName());
-    if(IS_IOS&&navigator.canShare&&navigator.canShare({files:[f]})){savePdf=f;btn.textContent="Save PDF";toast("PDF ready. Tap Save PDF, then Save to Files.")}
-    else{downloadFile(f);btn.textContent="Export to PDF";toast("PDF downloaded as "+f.name)}
-  }catch(err){btn.textContent="Export to PDF";toast("Couldn't make the PDF. Check your connection and try again.")}
+    // Several projects this week: one PDF for each project's card
+    const ps=tcMulti()?weekProjects():[null],files=[];
+    for(const pn of ps){if(pn){tcProj=pn;fillTC()}files.push(await makeTimecardPdf(pdfName()))}
+    if(ps.length>1){tcProj=keep;fillTC()}
+    const many=files.length>1;
+    if(IS_IOS&&navigator.canShare&&navigator.canShare({files})){savePdf=files;btn.textContent=many?"Save "+files.length+" PDFs":"Save PDF";toast((many?files.length+" PDFs":"PDF")+" ready. Tap Save, then Save to Files.")}
+    else{files.forEach((f,i)=>setTimeout(()=>downloadFile(f),i*400));btn.textContent="Export to PDF";toast(many?files.length+" PDFs downloaded, one for each project":"PDF downloaded as "+files[0].name)}
+  }catch(err){tcProj=keep;fillTC();btn.textContent="Export to PDF";toast("Couldn't make the PDF. Check your connection and try again.")}
   finally{btn.disabled=false}
 });
 $("sheet").addEventListener("input",()=>{if(savePdf)resetPdfBtn()});
@@ -2288,7 +2317,7 @@ $("snd-text").addEventListener("click",()=>{
   sndStatus("Opening your email app with the week summary in the message.");
 });
 
-$("exportBtn").addEventListener("click",()=>{saveNote();fillTC();resetPdfBtn();$("pcView").hidden=true;$("tcView").hidden=false;applyFit();window.scrollTo(0,0)});
+$("exportBtn").addEventListener("click",()=>{saveNote();tcProj="";fillTC();resetPdfBtn();$("pcView").hidden=true;$("tcView").hidden=false;applyFit();window.scrollTo(0,0)});
 $("tcBack").addEventListener("click",()=>{$("tcView").hidden=true;$("pcView").hidden=false;render();window.scrollTo(0,0)});
 
 // ---------- New project / employee / job title page ----------
