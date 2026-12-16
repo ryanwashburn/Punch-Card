@@ -2407,22 +2407,34 @@ function syncDayWords(){
 document.addEventListener("input",e=>{if(e.target.id&&/^g\d-(call|m1o|m1i|m2o|m2i|wrap)$/.test(e.target.id))syncDayWords()});
 // Jump to the day card, landing where the first flick stops (card's rounded top just below the screen edge)
 function scrollToDay(){const el=document.querySelector("#pcView .slip-day");if(el)window.scrollTo({top:Math.max(0,el.getBoundingClientRect().top+window.scrollY-10),behavior:"smooth"})}
-// Scroll stops: a flick that carries the page down past the date, or past the top of the weekly summary,
-// halts with that line at the top. Only momentum after the finger lifts is caught; flick again to go on.
+// Snap points: a flick that carries the page down toward the day card or the weekly summary glides to a stop
+// with that card's top just below the screen edge. Only momentum after the finger lifts is caught; flick again to go on.
 (function(){
-  let touching=false,armed=false,startY=0,lastY=window.scrollY,stopping=false;
+  let touching=false,armed=false,startY=0,lastY=window.scrollY,lastT=performance.now(),vel=0,anim=null;
   const marks=()=>{if($("pcView").hidden)return [];return ["#pcView .slip-day","#pcView .weekcard"].map(s=>{const el=document.querySelector(s);return el?Math.max(0,el.getBoundingClientRect().top+window.scrollY-10):null}).filter(m=>m!=null).sort((a,b)=>a-b)};
-  addEventListener("touchstart",()=>{touching=true},{passive:true});
-  addEventListener("touchend",()=>{touching=false;startY=window.scrollY;armed=true},{passive:true});
+  const h=document.documentElement,b=document.body;
+  const lock=on=>{h.style.overflow=b.style.overflow=on?"hidden":""};
+  const finish=()=>{if(anim){cancelAnimationFrame(anim.raf);anim=null}lock(false);lastY=window.scrollY};
+  // Ease from the current speed down to zero, landing exactly on the snap point (ease-out cubic)
+  function glide(from,to,v){
+    armed=false;lock(true);// hiding overflow is what cancels the native fling on iPhone
+    const d=to-from,T=Math.max(180,Math.min(520,3*d/Math.max(v,0.3))),t0=performance.now();
+    const step=now=>{const k=Math.min(1,(now-t0)/T),e=1-Math.pow(1-k,3);window.scrollTo(0,from+d*e);
+      if(k<1)anim.raf=requestAnimationFrame(step);else{window.scrollTo(0,to);setTimeout(finish,40)}};
+    anim={raf:requestAnimationFrame(step)};
+  }
+  addEventListener("touchstart",()=>{touching=true;if(anim)finish()},{passive:true});
+  addEventListener("touchend",()=>{touching=false;startY=window.scrollY;armed=true;vel=0},{passive:true});
   addEventListener("touchcancel",()=>{touching=false},{passive:true});
   addEventListener("scroll",()=>{
-    const y=window.scrollY,prev=lastY;lastY=y;if(touching||!armed||stopping||y<=prev)return;
-    const m=marks().find(m=>m>startY+2&&prev<m&&y>=m);if(m==null)return;
-    armed=false;stopping=true;
-    // Hiding overflow for a moment is what cancels the fling on iPhone; scrollTo does it on Android
-    const h=document.documentElement,b=document.body,ho=h.style.overflow,bo=b.style.overflow;
-    h.style.overflow=b.style.overflow="hidden";window.scrollTo(0,m);
-    setTimeout(()=>{h.style.overflow=ho;b.style.overflow=bo;window.scrollTo(0,m);lastY=m;stopping=false},60);
+    if(anim)return;
+    const y=window.scrollY,now=performance.now(),prev=lastY,dt=Math.max(1,now-lastT);lastY=y;lastT=now;
+    if(y>prev)vel=vel?vel*0.6+((y-prev)/dt)*0.4:(y-prev)/dt; // px per ms, smoothed
+    if(touching||!armed||y<=prev)return;
+    const m=marks().find(m=>m>startY+2&&m>prev);if(m==null)return;
+    const left=m-y,reach=vel*160; // start easing when the snap point is about 160ms away at this speed
+    if(left<=0){glide(y,m,vel);return} // overshot in one jump: ease back onto it
+    if(left<=Math.max(reach,24))glide(y,m,vel);
   },{passive:true});
 })();
 // Meal penalty box: "1st 2nd" typed or filled in the box shows as two numbers, one in each triangle
