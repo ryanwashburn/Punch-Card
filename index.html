@@ -2376,6 +2376,26 @@ function syncDayWords(){
   }
 }
 document.addEventListener("input",e=>{if(e.target.id&&/^g\d-(call|m1o|m1i|m2o|m2i|wrap)$/.test(e.target.id))syncDayWords()});
+// Scroll stop: a flick that carries the page down past the date halts with the date at the top.
+// It only catches momentum after the finger lifts; dragging past it, or flicking again, goes on through.
+(function(){
+  let touching=false,armed=false,lastY=window.scrollY,stopping=false;
+  const mark=()=>{const el=document.querySelector("#pcView .date-line");if(!el||$("pcView").hidden)return null;return Math.max(0,el.getBoundingClientRect().top+window.scrollY-10)};
+  addEventListener("touchstart",()=>{touching=true},{passive:true});
+  addEventListener("touchend",()=>{touching=false;const m=mark();armed=m!=null&&window.scrollY<m-2},{passive:true});
+  addEventListener("touchcancel",()=>{touching=false},{passive:true});
+  addEventListener("scroll",()=>{
+    const y=window.scrollY,prev=lastY;lastY=y;if(touching||!armed||stopping)return;
+    const m=mark();if(m==null||y<=prev)return;
+    if(prev<m&&y>=m){
+      armed=false;stopping=true;
+      // Hiding overflow for a moment is what cancels the fling on iPhone; scrollTo does it on Android
+      const h=document.documentElement,b=document.body,ho=h.style.overflow,bo=b.style.overflow;
+      h.style.overflow=b.style.overflow="hidden";window.scrollTo(0,m);
+      setTimeout(()=>{h.style.overflow=ho;b.style.overflow=bo;window.scrollTo(0,m);lastY=m;stopping=false},60);
+    }
+  },{passive:true});
+})();
 // Meal penalty box: "1st 2nd" typed or filled in the box shows as two numbers, one in each triangle
 // Every number sits the same distance from the diagonal as a single digit centered in its triangle.
 // The 2nd-meal triangle is the 1st turned upside down, so its number is placed the same way from the other corner.
