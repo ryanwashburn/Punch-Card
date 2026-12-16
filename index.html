@@ -1359,7 +1359,9 @@ function applyCoPerms(){
   ["tcSend","tcPdf"].forEach(id=>{const e=$(id);if(e)e.classList.toggle("permoff",co&&sd!=="edit")});
 }
 // The screen is redrawn often (switching people, new data): check privileges every time
-var __render0=render;render=function(){__render0.apply(this,arguments);applyCoPerms();fitDayName()};
+var __render0=render;render=function(){__render0.apply(this,arguments);applyCoPerms();fitDayName();
+  const n=weekProjects().length,eb=$("exportBtn");eb.textContent=n>1?"Export to Timecards":"Export to Timecard";
+  eb.setAttribute("aria-label",n>1?"Export to timecards, one for each of this week's "+n+" projects":"Export to timecard")};
 // The date line stretches across the card: its text is sized to fill the width beside the calendar button
 function fitDayName(){
   const el=$("dayName"),line=el&&el.parentElement;if(!el||!line||!line.offsetParent)return;
