@@ -2162,12 +2162,12 @@ function drawProjBar(){
 function fillTC(){
   drawProjBar();
   const wd=weekDays(),wk=curWk(),ov=(tcDocs[wk]&&tcDocs[wk].cells)||{},hdr=tcDocs.tchdr||{};
-  const comp={};let proj="",job="",emp="",loc="";const notes=[];const alc={car:0,kit:0,cell:0,pd:0};
+  const comp={};let proj="",job="",emp="",loc="";const notes=[],locs=[],sts=[];const alc={car:0,kit:0,cell:0,pd:0};
   wd.forEach((d,i)=>{
     const k=key(d),r0=days[k]||{},p="g"+i+"-",r=inCard(r0)?r0:{};
     // Only what you entered goes on the card: no default State, and dates only on days with times
     if(ALLT_HAS(r))comp[p+"date"]=(d.getMonth()+1)+"/"+d.getDate();
-    if(r.loc){const sl=splitLoc(r.loc);comp[p+"city"]=sl.city;if(sl.state)comp[p+"state"]=sl.state}
+    if(r.loc){const sl=splitLoc(r.loc);comp[p+"city"]=sl.city;if(sl.state)comp[p+"state"]=sl.state;const lk=r.loc.trim().toLowerCase();if(!locs.includes(lk))locs.push(lk);if(sl.state&&!sts.includes(sl.state))sts.push(sl.state)}
     if(r.in){
       // Travel moves the call earlier (travel in) and the wrap later (travel out), and counts toward the day's hours
       const tr=travelOf(r);
@@ -2194,7 +2194,7 @@ function fillTC(){
   // Details saved on the New project / employee / job title pages fill the matching boxes
   const L=tcDocs.tclists||{};const find=(kd,n)=>(L[kd]||[]).find(e=>e.name&&n&&e.name.toLowerCase()===n.toLowerCase())||{};
   const pE=find("project",proj),eE=find("emp",emp),jE=find("job",job);
-  comp["h-prod"]=pE.prodco||pE.prod||"";comp["h-location"]=loc;comp["h-acct"]=pE.acct||"";
+  comp["h-prod"]=pE.prodco||pE.prod||"";comp["h-location"]=(locs.length>1&&sts.length)?sts.join("/"):loc;comp["h-acct"]=pE.acct||"";
   comp["h-loanout"]=eE.loanout||"";comp["h-fedid"]=eE.fedid||"";comp["h-ssn4"]=eE.ssn4||"";
   comp["h-job"]=job+(jE.occ?" / "+jE.occ:"");comp["h-rate"]=jE.rate||"";comp["h-guar"]=jE.guar||"";
   comp["tc-comments"]=notes.join("\n");
