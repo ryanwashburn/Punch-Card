@@ -43,6 +43,13 @@ img{max-width:100%}
 body{background:var(--page);color:var(--ink);font-family:var(--body);font-size:15px;line-height:1.45;
   padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));padding-top:calc(20px + env(safe-area-inset-top,0px));padding-bottom:calc(40px + env(safe-area-inset-bottom,0px));margin:0;font-size:15px;-webkit-text-size-adjust:100%}
 .wrap{max-width:560px;margin:0 auto;display:flex;flex-direction:column;gap:18px}
+h1.logo{white-space:nowrap;letter-spacing:-.01em}
+h1.logo .clockC{width:.84em;height:.84em;vertical-align:-.08em;margin:0 .01em 0 .02em;overflow:visible}
+/* Film edges: sprocket holes run down the black border on both sides */
+body::before,body::after{content:"";position:fixed;top:0;bottom:0;width:max(16px,env(safe-area-inset-left,0px));pointer-events:none;z-index:0;
+  background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='20'%3E%3Crect x='4.5' y='5' width='7' height='10' rx='1.6' fill='%23f2f2f0'/%3E%3C/svg%3E") center top/16px 20px repeat-y}
+body::before{left:0}
+body::after{right:0;width:max(16px,env(safe-area-inset-right,0px))}
 header{display:flex;align-items:flex-end;justify-content:space-between;gap:12px;flex-wrap:wrap}
 h1{font-family:var(--display);font-weight:800;font-size:1.7rem;letter-spacing:-.02em;margin:0;text-wrap:balance}
 .sub{color:var(--muted);font-size:.8rem;letter-spacing:.08em;text-transform:uppercase;font-weight:600}
@@ -627,7 +634,7 @@ textarea#copybox{width:100%;font-family:var(--mono);font-size:.72rem;min-height:
   <header>
     <div>
       <div class="sub">Weekly time card</div>
-      <h1>Punch Card</h1>
+      <h1 class="logo" aria-label="Punch Card"><span aria-hidden="true">Punch <svg class="clockC" viewBox="0 0 52 52"><path d="M40.8 11.2 A21 21 0 1 0 40.8 40.8" fill="none" stroke="var(--go)" stroke-width="9" stroke-linecap="round"/><line x1="26" y1="26" x2="18.6" y2="21.7" stroke="currentColor" stroke-width="4.5" stroke-linecap="round"/><line x1="26" y1="26" x2="26" y2="13" stroke="currentColor" stroke-width="3.6" stroke-linecap="round"/><circle cx="26" cy="26" r="3.4" fill="currentColor"/></svg>ard</span></h1>
     </div>
   </header>
 
@@ -959,7 +966,7 @@ textarea#copybox{width:100%;font-family:var(--mono);font-size:.72rem;min-height:
 </section>
 
 <section id="signView" hidden aria-labelledby="signTitle">
-  <div class="sign-brand"><div class="sub">Weekly time card</div><h1>Punch Card</h1></div>
+  <div class="sign-brand"><div class="sub">Weekly time card</div><h1 class="logo" aria-label="Punch Card"><span aria-hidden="true">Punch <svg class="clockC" viewBox="0 0 52 52"><path d="M40.8 11.2 A21 21 0 1 0 40.8 40.8" fill="none" stroke="var(--go)" stroke-width="9" stroke-linecap="round"/><line x1="26" y1="26" x2="18.6" y2="21.7" stroke="currentColor" stroke-width="4.5" stroke-linecap="round"/><line x1="26" y1="26" x2="26" y2="13" stroke="currentColor" stroke-width="3.6" stroke-linecap="round"/><circle cx="26" cy="26" r="3.4" fill="currentColor"/></svg>ard</span></h1></div>
   <form class="addf" id="signForm" novalidate>
     <h2 id="signTitle">Sign in</h2>
     <div class="fld"><label for="s-email">Email</label><input type="email" id="s-email" autocomplete="username" inputmode="email"></div>
