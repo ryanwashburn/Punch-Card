@@ -11,8 +11,8 @@
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="Punch Card">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
-<meta name="theme-color" content="#50c878" media="(prefers-color-scheme: light)">
-<meta name="theme-color" content="#0f4d34" media="(prefers-color-scheme: dark)">
+<meta name="theme-color" content="#000000" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#000000" media="(prefers-color-scheme: dark)">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wght@400;500;600;700;800&family=Martian+Mono:wght@400;500;700&display=swap">
 <script src="config.js"></script>
@@ -24,16 +24,16 @@
 <style>
 /* Layout: one narrow column like a paper time card — today's punch slip on top, the week's card below, totals stamped at the foot */
 :root{
-  --page:#50c878; --on-page:#0b2a1c; --bg:#e9eef2; --card:#fbfcfd; --ink:#18232e; --muted:#5e6d7a; --rule:#c9d3db;
+  --page:#000000; --on-page:#c9ced3; --bg:#e9eef2; --card:#fbfcfd; --ink:#18232e; --muted:#5e6d7a; --rule:#c9d3db;
   --stamp:#c8361f; --stamp-ink:#ffffff; --lunch:#2f6e8f; --ok:#2e7d4f; --soft:#f1f5f8; --warn:#b45309; --go:#117aca; --go-ink:#ffffff; --hl:#f2b705;
   --display:"Archivo",system-ui,sans-serif; --body:"Archivo",system-ui,sans-serif;
   --mono:"Martian Mono",ui-monospace,"SFMono-Regular",Menlo,monospace;
 }
 @media (prefers-color-scheme:dark){:root:not([data-theme="light"]){
-  --page:#0f4d34; --on-page:#d6f5e4; --bg:#10161c; --card:#18212a; --ink:#e4ebf1; --muted:#93a3b1; --rule:#2c3946;
+  --page:#000000; --on-page:#c9ced3; --bg:#10161c; --card:#18212a; --ink:#e4ebf1; --muted:#93a3b1; --rule:#2c3946;
   --stamp:#ef5a3f; --stamp-ink:#160805; --lunch:#6fb3d6; --ok:#5cc28a; --soft:#1e2933; --warn:#f0a04b; --go:#3d9be0; --go-ink:#06182a; --hl:#f5c84c; color-scheme:dark}}
 :root[data-theme="dark"]{
-  --page:#0f4d34; --on-page:#d6f5e4; --bg:#10161c; --card:#18212a; --ink:#e4ebf1; --muted:#93a3b1; --rule:#2c3946;
+  --page:#000000; --on-page:#c9ced3; --bg:#10161c; --card:#18212a; --ink:#e4ebf1; --muted:#93a3b1; --rule:#2c3946;
   --stamp:#ef5a3f; --stamp-ink:#160805; --lunch:#6fb3d6; --ok:#5cc28a; --soft:#1e2933; --warn:#f0a04b; --go:#3d9be0; --go-ink:#06182a; --hl:#f5c84c; color-scheme:dark}
 
 *{box-sizing:border-box}
