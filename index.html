@@ -63,6 +63,9 @@ body>section>.note,.wrap>.note,.wrap>header,.wrap>header .sub,.wrap>header .cloc
 .slip{background:var(--card);border:1px solid var(--rule);border-radius:6px;padding:18px;display:flex;flex-direction:column;gap:16px;position:relative}
 .slip-head{display:flex;justify-content:space-between;align-items:baseline;gap:10px;flex-wrap:wrap;scroll-margin-top:calc(12px + env(safe-area-inset-top,0px))}
 .day-name{font-weight:700;font-size:1.15rem}
+/* The Skip lunch / Undo row takes no space while both are hidden, so the slider has even gaps */
+.slip-day .actions:not(:has(> :not([hidden]))){display:none}
+.today-tag{flex:1 1 100%;margin-bottom:-8px;font-size:.78rem;font-weight:800;letter-spacing:.14em;text-transform:uppercase;color:var(--ok)}
 .date-line{display:flex;align-items:center;gap:8px;min-width:0;flex:1 1 100%}
 .date-line .day-name{flex:1;white-space:nowrap;overflow:hidden;line-height:1.15}
 .date-line .cal-btn{flex:none}
@@ -665,6 +668,7 @@ textarea#copybox{width:100%;font-family:var(--mono);font-size:.72rem;min-height:
 
   <section class="slip slip-day" aria-label="Day punches">
     <div class="slip-head">
+      <div class="today-tag" id="todayTag" hidden>Today</div>
       <div class="date-line">
         <span class="day-name" id="dayName">Today</span>
         <button type="button" class="cal-btn" id="calBtn" aria-label="Pick a date" aria-expanded="false" aria-controls="calPop">
@@ -702,7 +706,7 @@ textarea#copybox{width:100%;font-family:var(--mono);font-size:.72rem;min-height:
     </div>
     <div class="job" id="dtRow">
       <label for="f-dtype">Type of day</label>
-      <div class="pickrow"><select id="f-dtype"><option value="">Worked</option><option value="idle">Idle</option><option value="travel">Travel</option><option value="holiday">Holiday</option></select><button type="button" class="tsetBtn" id="tsetBtn" aria-haspopup="dialog"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06A1.65 1.65 0 0 0 4.68 15a1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06A1.65 1.65 0 0 0 9 4.68a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06A1.65 1.65 0 0 0 19.4 9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>Time settings</button></div>
+      <div class="pickrow"><select id="f-dtype"><option value="">Worked</option><option value="idle">Idle</option><option value="travel">Travel</option><option value="holiday">Holiday</option><option value="off">Off</option></select><button type="button" class="tsetBtn" id="tsetBtn" aria-haspopup="dialog"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06A1.65 1.65 0 0 0 4.68 15a1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06A1.65 1.65 0 0 0 9 4.68a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06A1.65 1.65 0 0 0 19.4 9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>Time settings</button></div>
       <span class="tsetSum" id="tsetSum"></span>
     </div>
     <div class="tawarn" id="taWarn" hidden role="status"></div>
@@ -1023,6 +1027,14 @@ textarea#copybox{width:100%;font-family:var(--mono);font-size:.72rem;min-height:
     <button type="submit" class="g-yes">Save rerate</button>
     <button type="button" class="g-no" id="rrCancel">Cancel</button>
   </form>
+</div>
+<div class="modal" id="offModal" hidden role="alertdialog" aria-modal="true" aria-labelledby="offTitle" aria-describedby="offBody">
+  <div class="modal-box">
+    <h2 id="offTitle">Clear this day?</h2>
+    <p id="offBody"></p>
+    <button type="button" id="offYes" class="g-yes">Clear day</button>
+    <button type="button" id="offNo" class="g-no">Keep it</button>
+  </div>
 </div>
 <div class="modal" id="holModal" hidden role="alertdialog" aria-modal="true" aria-labelledby="holTitle" aria-describedby="holBody">
   <div class="modal-box">
@@ -1482,7 +1494,7 @@ function render(){
   const isToday=selected===today;
   const rec=days[selected]||{};
   const d=fromKey(selected);
-  $("dayName").textContent=(isToday?"Today · ":"")+DOWL[d.getDay()]+", "+MON[d.getMonth()]+" "+d.getDate()+(d.getFullYear()!==new Date().getFullYear()?", "+d.getFullYear():"");
+  $("todayTag").hidden=!isToday;$("dayName").textContent=DOWL[d.getDay()]+", "+MON[d.getMonth()]+" "+d.getDate()+(d.getFullYear()!==new Date().getFullYear()?", "+d.getFullYear():"");
   if(!$("calPop").hidden) drawCal();
   const st=$("status");
   const nf=nextField(rec);
@@ -2071,7 +2083,13 @@ $("holKeep").addEventListener("click",()=>{$("holModal").hidden=true;holKey=null
 $("holWork").addEventListener("click",()=>{$("holModal").hidden=true;const k=holKey;holKey=null;if(!k)return;const rec=Object.assign({},days[k]||{});delete rec.dtype;setRec(k,rec);toast("Type of day: Worked")});
 // Type of day: Worked is the default and isn't stored
 var DTYPE_LAB={idle:"Idle",travel:"Travel",holiday:"Holiday"};
+// Off: asks before wiping the day; nothing is stored as "off"
+$("offYes").addEventListener("click",()=>{$("offModal").hidden=true;setRec(selected,{});toast("Day cleared");});
+$("offNo").addEventListener("click",()=>{$("offModal").hidden=true;render()});
+$("offModal").addEventListener("keydown",e=>{if(e.key==="Escape"){$("offModal").hidden=true;render()}});
 $("f-dtype").addEventListener("change",e=>{
+  if(e.target.value==="off"){const d=fromKey(selected);$("offBody").textContent="This clears everything entered for "+DOWL[d.getDay()]+", "+MON[d.getMonth()]+" "+d.getDate()+": times, location, notes, allowances and day type.";
+    $("offModal").hidden=false;$("offNo").focus();return}
   const v=e.target.value,cur=days[selected]||{};if(v===(cur.dtype||""))return;
   const rec=Object.assign({},cur);if(v)rec.dtype=v;else delete rec.dtype;
   setRec(selected,rec);toast("Type of day: "+(DTYPE_LAB[v]||"Worked"));if(v==="holiday")checkHoliday(selected);
@@ -3484,7 +3502,9 @@ $("ccGo").addEventListener("click",()=>{
   ccPicked.clear();$("ccPick").open=false;renderCopy();
 });
 
-function tick(){const d=new Date();let h=d.getHours()%12||12;$("clock").textContent=h+":"+String(d.getMinutes()).padStart(2,"0")+(d.getHours()<12?" AM":" PM")}
+function tick(){const d=new Date();let h=d.getHours()%12||12;$("clock").textContent=h+":"+String(d.getMinutes()).padStart(2,"0")+":"+String(d.getSeconds()).padStart(2,"0")+(d.getHours()<12?" AM":" PM")}
+// Seconds tick on screen only; punches still record hours and minutes
+setInterval(tick,1000);
 tick();render();
 setInterval(()=>{tick();if(!$("slots").contains(document.activeElement))render()},20000);
 
