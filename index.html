@@ -303,7 +303,7 @@ tr.nrow td{border-top:0;padding-top:0;font-family:var(--body);font-size:.8rem;co
 .invbox .inv-st{color:var(--ink);font-weight:600}
 .invbox .row2{flex-wrap:wrap}
 body.ro #pSlide,body.ro #skipLunch,body.ro #undoBtn,body.ro #locGps,body.ro #locArrow,body.ro #copyC,body.ro #tcReset,body.ro #lunchModal{display:none!important}
-body.ro .tbtn,body.ro .chip,body.ro #slots select,body.ro #graceChk{pointer-events:none}
+body.ro .tbtn,body.ro .chip,body.ro #slots select,body.ro #graceChk,body.ro #wgraceChk{pointer-events:none}
 body.ro .tbtn{background:transparent}
 body.shared #copyC,body.shared #tcReset{display:none!important}
 body.shared.coadmin #copyC{display:block!important}
@@ -340,6 +340,8 @@ body.shared.coadmin #copyC{display:block!important}
 .tsetBtn:hover{border-color:var(--ink)}
 .tsetSum{font-size:.78rem;color:var(--muted);text-align:right;min-height:0}
 .tsetSum:empty{display:none}
+#f-dtype{padding-top:7px;padding-bottom:7px}
+#dtRow .tsetBtn{min-height:0}
 @media (max-width:360px){.tsetBtn{font-size:.8rem;padding:0 9px;gap:5px}.tsetBtn svg{width:15px;height:15px}#f-dtype{padding-left:10px;padding-right:6px}}
 .modal-box.tsetbox{gap:6px}
 .modal-box.tsetbox h2{margin-bottom:6px}
@@ -374,8 +376,11 @@ body.shared.coadmin #copyC{display:block!important}
 .mpsum{order:3;flex-basis:100%;display:flex;justify-content:space-between;gap:10px}
 .mpsum.has b{color:var(--warn)}
 .mpsum{align-items:center}
-.mpsum .gchk{margin-right:auto}
-.mpsum .mplab{margin-right:-2px}
+.mpsum{flex-wrap:wrap;row-gap:8px}
+.mpsum>*{white-space:nowrap}
+.mpsum .gchk+.gchk{margin-left:4px}
+.mpsum .gchk:nth-of-type(2){margin-right:auto}
+.mpsum .mpc{margin-left:auto;display:inline-flex;align-items:center;gap:8px}
 .gchk{display:inline-flex;align-items:center;gap:6px;font-size:.85rem;font-weight:600;color:var(--ink);cursor:pointer}
 .gchk input{width:18px;height:18px;margin:0;accent-color:var(--go)}
 .sum b{font-family:var(--mono);font-weight:700}
@@ -671,7 +676,7 @@ textarea#copybox{width:100%;font-family:var(--mono);font-size:.72rem;min-height:
     <div class="sum">
       <span>Lunch <b id="lunchLen">0:00</b></span>
       <span id="travSum" hidden>Travel <b id="travLen">0:00</b></span>
-      <span class="mpsum" id="mpSum"><label class="gchk"><input type="checkbox" id="graceChk">Grace</label><span class="mplab">Meal penalties L/D</span><b id="mpLen">0 / 0</b></span>
+      <span class="mpsum" id="mpSum"><label class="gchk"><input type="checkbox" id="graceChk">Grace</label><label class="gchk"><input type="checkbox" id="wgraceChk">Wrap grace</label><span class="mpc"><span class="mplab">Meal pnlty L/D</span> <b id="mpLen">0 / 0</b></span></span>
       <span>Worked <b id="dayTotal">0:00</b></span>
     </div>
     <div class="allow" role="group" aria-label="Allowances for this day">
@@ -1090,7 +1095,7 @@ const PERM_DEF={
 function defaultPerms(){const o={admin:{},crew:{}};PERM_DEF.admin.forEach(([,r])=>r.forEach(([k])=>o.admin[k]="off"));PERM_DEF.crew.forEach(([,r])=>r.forEach(([k])=>o.crew[k]="edit"));o.crew.essn="off";return o}
 function permOf(perms,scope,k){const d=defaultPerms();return ((perms||{})[scope]||{})[k]||d[scope][k]||"off"}
 // Which saved fields each item covers
-const DAY_FIELDS={punch:["in","lo","li","out","autoL","grace","graceNo","dtype"],crewt:["cc","clo","cli","cbo","cw"],travel:["trA","trB","trDir","tr2"],locnote:["loc","note"],allow:["car","kit","cell","pd"]};
+const DAY_FIELDS={punch:["in","lo","li","out","autoL","grace","graceNo","wgrace","dtype"],crewt:["cc","clo","cli","cbo","cw"],travel:["trA","trB","trDir","tr2"],locnote:["loc","note"],allow:["car","kit","cell","pd"]};
 const EMP_FIELDS={ename:["name"],ephone:["phone"],eemail:["email"],eloan:["loanout","fedid"],essn:["ssn4"],esig:["sig"],jtitle:["defaultJob","deptadmin"]};
 const JOB_FIELDS={jtitle:["name","dept","depthead","occ","freq","approver"],jrate:["rate","guar","phone","pd"],jinv:["car"]};
 // On the admin side, "crew and travel times" is one item
@@ -1224,8 +1229,10 @@ function mealPen(rec,k){
   const over=e=>e>360?Math.ceil((e-360)/30):0;
   const end=rec.out?a.out:(live&&now>=a.in?now:null);
   let l=0,d=0;
-  if(rec.lo){const e=a.lo-a.in;l=(rec.grace&&e<375)?0:over(e)}else if(end!=null)l=over(end-a.in);
-  if(rec.li){const de=rec.out?a.out:(live&&now>=a.li?now:null);if(de!=null)d=over(de-a.li)}
+  // Wrap grace: wrapping within the grace window waives the last meal period's penalty
+  const wg=e=>rec.wgrace&&rec.out&&e<375;
+  if(rec.lo){const e=a.lo-a.in;l=(rec.grace&&e<375)?0:over(e)}else if(end!=null){const e=end-a.in;l=wg(e)?0:over(e)}
+  if(rec.li){const de=rec.out?a.out:(live&&now>=a.li?now:null);if(de!=null){const e=de-a.li;d=wg(e)?0:over(e)}}
   return {l,d};
 }
 function lunchMins(rec,k){
@@ -1351,7 +1358,7 @@ function setRec(k,rec){
   if(rec.graceNo&&!graceWin(rec)){rec=Object.assign({},rec);delete rec.graceNo;graceAsked.delete(k)}
   // A day with times keeps the project, employee and job title showing in the dropdowns
   if(k===selected&&(ALLT_HAS(rec)||rec.dtype))["project","emp","job","loc"].forEach(f=>{const v=$("f-"+f).value.trim();if(!rec[f]&&v&&v.indexOf("__")!==0)rec[f]=v});
-  const clean={};FIELDS.concat(CREW,"dtype","project","emp","job","loc","note","trA","trB","trDir","tr2","car","kit","cell","pd","grace","graceNo","autoL").forEach(f=>{if(rec[f])clean[f]=rec[f]});
+  const clean={};FIELDS.concat(CREW,"dtype","project","emp","job","loc","note","trA","trB","trDir","tr2","car","kit","cell","pd","grace","graceNo","wgrace","autoL").forEach(f=>{if(rec[f])clean[f]=rec[f]});
   const sk=storeKey(k,curEmp);
   if(Object.keys(clean).length&&curEmp&&!clean.emp)clean.emp=curEmp;
   if(Object.keys(clean).length){days[k]=clean;allDays[sk]=clean}else{delete days[k];delete allDays[sk]}
@@ -1394,7 +1401,7 @@ function applyCoPerms(){
   FIELDS.forEach(f=>setSlot(f,"punch"));CREW.forEach(f=>setSlot(f,"crewt"));
   const tv=lvl(sc==="admin"?"crewt":"travel");const tb=$("travBlk");if(tb){tb.classList.toggle("permoff",tv==="off");tb.querySelectorAll("select,button").forEach(e=>{e.disabled=tv!=="edit"})}
   const pe=lvl("punch")==="edit";["pSlide","skipLunch","undoBtn"].forEach(id=>{const e=$(id);if(e)e.style.display=pe?"":"none"});
-  if($("graceChk"))$("graceChk").disabled=co&&!pe;
+  if($("graceChk"))$("graceChk").disabled=co&&!pe;if($("wgraceChk"))$("wgraceChk").disabled=co&&!pe;
   if($("f-dtype")){$("f-dtype").disabled=(co&&!pe)||(share&&share.tier==="view");$("f-dtype").classList.toggle("permoff",lvl("punch")==="off")}
   const ln=lvl("locnote");["f-loc","f-note"].forEach(id=>{const e=$(id);if(!e)return;const box=e.closest(".job,.notes");if(box&&id==="f-loc")box.classList.toggle("permoff",ln==="off");if(id==="f-note"&&box)box.classList.toggle("permoff",ln==="off");if(co)e.readOnly=ln!=="edit"});
   if($("locGps"))$("locGps").classList.toggle("permoff",co&&ln!=="edit");
@@ -1469,7 +1476,7 @@ function render(){
   $("lunchLen").textContent=fmtDur(lunchMins(rec,selected));
   $("dayTotal").textContent=fmtDur(worked(rec,selected));
   if(typeof maybeAskGrace==="function"&&typeof graceAsked!=="undefined")setTimeout(()=>maybeAskGrace(selected),0);
-  const mp=mealPen(rec,selected);$("mpLen").textContent=mp.l+" / "+mp.d;$("graceChk").checked=!!rec.grace;$("mpSum").classList.toggle("has",mp.l+mp.d>0);
+  const mp=mealPen(rec,selected);$("mpLen").textContent=mp.l+" / "+mp.d;$("graceChk").checked=!!rec.grace;$("wgraceChk").checked=!!rec.wgrace;$("mpSum").classList.toggle("has",mp.l+mp.d>0);
 
   const wd=weekDays();
   const a=wd[0],b=wd[6];
@@ -2256,6 +2263,7 @@ function fillTC(){
       if(tr.out&&r.out)bits.push(fmtDur(tr.out)+" travel added after wrap (Out "+fmtTC(r.out)+", wrap shown as "+comp["g"+i+"-wrap"]+")");}
     if(r.dtype&&ALLT_HAS(r))bits.push({idle:"Idle day",travel:"Travel day",holiday:"Holiday"}[r.dtype]||r.dtype);
     if(r.grace)bits.push("grace called");
+    if(r.wgrace)bits.push("wrap grace called");
     if(r.note)bits.push(r.note.replace(/\s*\n\s*/g," / "));
     const tv=taInto(k);if(tv)bits.push("turnaround not met ("+fmtDur(Math.max(0,tv.rest))+" off)");
     if(bits.length)notes.push(lab+": "+bits.join("; "));
@@ -3174,6 +3182,10 @@ $("graceChk").addEventListener("change",e=>{
   graceAsked.add(selected);setRec(selected,rec);
   toast(e.target.checked?"Grace on for this day":"Grace off for this day");
 });
+$("wgraceChk").addEventListener("change",e=>{
+  const rec=Object.assign({},days[selected]||{});if(e.target.checked)rec.wgrace=true;else delete rec.wgrace;
+  setRec(selected,rec);toast(e.target.checked?"Wrap grace on for this day":"Wrap grace off for this day");
+});
 $("graceNo").addEventListener("click",()=>{
   $("graceModal").hidden=true;const k=graceKey;graceKey=null;if(!k)return;
   const rec=Object.assign({},days[k]||{});rec.graceNo=true;setRec(k,rec);
@@ -3187,7 +3199,7 @@ $("weekStart").addEventListener("change",e=>{weekStart=+e.target.value;ls(false,
 // Copies In / lunch / Out, crew times and travel for the checked days to the chosen crew members:
 // others on the same project whose job title is in the same dept.
 var ccDaysOn=new Set(),ccPicked=new Set(),ccArmed=null;
-var CC_FIELDS=FIELDS.concat(CREW,["trA","trB","trDir","tr2","grace","graceNo","autoL"]);
+var CC_FIELDS=FIELDS.concat(CREW,["trA","trB","trDir","tr2","grace","graceNo","wgrace","autoL"]);
 function latestOf(emp,f){let v="",best="";Object.keys(allDays).forEach(k=>{const r=allDays[k];if(r&&r[f]&&sameName(ownerOf(r),emp)&&k.slice(0,10)>=best){best=k.slice(0,10);v=r[f]}});return v}
 function crewInfo(){
   const me=curEmp||selfEmp;let proj="",job="";
@@ -3627,7 +3639,7 @@ if(!configured||typeof firebase==="undefined"){
   $("apprBack").addEventListener("click",()=>{onlyView("pcView");render()});
   function openApprovals(){saveNote();drawApprovals();onlyView("apprView")}
   const CH_LABEL={in:"In",lo:"Lunch",li:"Back in",out:"Wrap",cc:"Crew call",clo:"Crew lunch",cli:"Crew back in",cbo:"Crew back in on set",cw:"Camera wrap",
-    dtype:"Type of day",loc:"Location",note:"Notes",project:"Project",job:"Job title",trA:"Travel",trB:"Travel back",tr2:"Two-way travel",trDir:"Travel direction",car:"Car",kit:"Kit",cell:"Cell",pd:"Per diem",grace:"Grace",
+    dtype:"Type of day",loc:"Location",note:"Notes",project:"Project",job:"Job title",trA:"Travel",trB:"Travel back",tr2:"Two-way travel",trDir:"Travel direction",car:"Car",kit:"Kit",cell:"Cell",pd:"Per diem",grace:"Grace",wgrace:"Wrap grace",
     phone:"Phone",email:"Email",loanout:"Loan-out",fedid:"Federal I.D.",ssn4:"Last 4 of SSN",sig:"Signature"};
   const CH_SKIP=new Set(["emp","sh","pj","autoL","graceNo","name"]);
   function chVal(k,v){if(v==null||v===""||v===false)return "(blank)";if(v===true)return "Yes";if(k==="sig")return "new signature";if(/^\d\d:\d\d$/.test(v))return fmt12(v);return String(v)}

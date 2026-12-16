@@ -12,13 +12,13 @@ service cloud.firestore {
     function canA(uid, k) { return pv(uid, 'admin', k, 'off') == 'edit'; }
     function adminShared(uid) { return grant(uid).get('perms', {}).get('admin', {}).values().hasAny(['view', 'edit']); }
     function crewKeys(uid) { return ['emp', 'project', 'job', 'sh', 'pj']
-      + (canC(uid, 'punch') ? ['in', 'lo', 'li', 'out', 'autoL', 'grace', 'graceNo', 'dtype'] : [])
+      + (canC(uid, 'punch') ? ['in', 'lo', 'li', 'out', 'autoL', 'grace', 'graceNo', 'wgrace', 'dtype'] : [])
       + (canC(uid, 'crewt') ? ['cc', 'clo', 'cli', 'cbo', 'cw'] : [])
       + (canC(uid, 'travel') ? ['trA', 'trB', 'trDir', 'tr2'] : [])
       + (canC(uid, 'locnote') ? ['loc', 'note'] : [])
       + (canC(uid, 'allow') ? ['car', 'kit', 'cell', 'pd'] : []); }
     function adminKeys(uid) { return ['emp', 'project', 'job', 'pa']
-      + (canA(uid, 'punch') ? ['in', 'lo', 'li', 'out', 'autoL', 'grace', 'graceNo', 'dtype'] : [])
+      + (canA(uid, 'punch') ? ['in', 'lo', 'li', 'out', 'autoL', 'grace', 'graceNo', 'wgrace', 'dtype'] : [])
       + (canA(uid, 'crewt') ? ['cc', 'clo', 'cli', 'cbo', 'cw', 'trA', 'trB', 'trDir', 'tr2'] : [])
       + (canA(uid, 'locnote') ? ['loc', 'note'] : [])
       + (canA(uid, 'allow') ? ['car', 'kit', 'cell', 'pd'] : []); }
