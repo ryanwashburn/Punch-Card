@@ -333,7 +333,15 @@ body.shared.coadmin #copyC{display:block!important}
 .tsel select{background:linear-gradient(45deg,transparent 50%,var(--muted) 50%) no-repeat calc(100% - 10px) 50%/5px 5px,linear-gradient(-45deg,transparent 50%,var(--muted) 50%) no-repeat calc(100% - 5px) 50%/5px 5px,var(--soft)}
 .slot{display:flex;flex-direction:row;align-items:center;justify-content:space-between;gap:12px;min-width:0;padding:8px 0;border-top:1px solid var(--rule)}
 .times{display:flex;flex-direction:column}
-.toggles{display:flex;flex-wrap:wrap;align-items:center;gap:10px 20px;padding-bottom:12px}
+.toggles{display:flex;align-items:center;gap:10px;padding-bottom:10px;min-width:0}
+.tsetBtn{appearance:none;display:inline-flex;align-items:center;gap:6px;flex:none;font:inherit;font-size:.8rem;font-weight:700;padding:6px 10px;border:1.5px solid var(--rule);border-radius:4px;background:var(--soft);color:var(--ink);cursor:pointer}
+.tsetBtn:hover{border-color:var(--ink)}
+.tsetSum{font-size:.78rem;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0}
+.modal-box.tsetbox{gap:6px}
+.modal-box.tsetbox h2{margin-bottom:6px}
+.modal-box .crew-toggle{background:none;color:var(--ink);font-size:1rem;font-weight:600;padding:10px 0;border-radius:0;justify-content:flex-start;border-top:1px solid var(--rule)}
+.modal-box .crew-toggle .sw{order:2;margin-left:auto}
+.modal-box button.g-yes{margin-top:8px}
 .tread{align-self:center;font-size:.82rem;font-weight:600;font-variant-numeric:tabular-nums;color:var(--muted);white-space:nowrap;text-align:right}
 .crew-toggle{appearance:none;display:flex;align-items:center;gap:10px;background:none;border:0;padding:2px 0;font:inherit;font-size:.9rem;font-weight:600;color:var(--ink);cursor:pointer}
 .crew-toggle .sw{width:40px;height:24px;border-radius:999px;background:var(--rule);position:relative;flex:none;transition:background .15s}
@@ -636,12 +644,7 @@ textarea#copybox{width:100%;font-family:var(--mono);font-size:.72rem;min-height:
     </div>
     <div class="tawarn" id="taWarn" hidden role="status"></div>
     <div class="times">
-      <div class="toggles">
-        <button type="button" class="crew-toggle" id="crewToggle" role="switch" aria-checked="false"><span class="sw" aria-hidden="true"></span>Crew times</button>
-        <button type="button" class="crew-toggle" id="travToggle" role="switch" aria-checked="false"><span class="sw" aria-hidden="true"></span>Travel time</button>
-        <button type="button" class="crew-toggle" id="milToggle" role="switch" aria-checked="false"><span class="sw" aria-hidden="true"></span>Military time</button>
-        <button type="button" class="crew-toggle" id="decToggle" role="switch" aria-checked="false"><span class="sw" aria-hidden="true"></span>Decimal</button>
-      </div>
+      <div class="toggles"><button type="button" class="tsetBtn" id="tsetBtn" aria-haspopup="dialog"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06A1.65 1.65 0 0 0 4.68 15a1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06A1.65 1.65 0 0 0 9 4.68a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06A1.65 1.65 0 0 0 19.4 9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>Time settings</button><span class="tsetSum" id="tsetSum"></span></div>
       <div class="slots" id="slots"></div>
     </div>
     <div class="sum">
@@ -933,6 +936,16 @@ textarea#copybox{width:100%;font-family:var(--mono);font-size:.72rem;min-height:
   </form>
 </section>
 
+<div class="modal" id="tsetModal" hidden role="dialog" aria-modal="true" aria-labelledby="tsetTitle">
+  <div class="modal-box grace-box tsetbox">
+    <h2 id="tsetTitle">Time settings</h2>
+        <button type="button" class="crew-toggle" id="crewToggle" role="switch" aria-checked="false"><span class="sw" aria-hidden="true"></span>Crew times</button>
+        <button type="button" class="crew-toggle" id="travToggle" role="switch" aria-checked="false"><span class="sw" aria-hidden="true"></span>Travel time</button>
+        <button type="button" class="crew-toggle" id="milToggle" role="switch" aria-checked="false"><span class="sw" aria-hidden="true"></span>Military time</button>
+        <button type="button" class="crew-toggle" id="decToggle" role="switch" aria-checked="false"><span class="sw" aria-hidden="true"></span>Decimal</button>
+    <button type="button" id="tsetDone" class="g-yes">Done</button>
+  </div>
+</div>
 <div class="modal lcmodal" id="lunchModal" hidden role="alertdialog" aria-modal="true" aria-labelledby="lcTitle" aria-describedby="lcBody">
   <div class="modal-box grace-box">
     <h2 id="lcTitle">Confirm your lunch?</h2>
@@ -1694,6 +1707,13 @@ function applyMode(){
   const rec=days[selected]||{};FIELDS.concat(CREW).forEach(f=>setSel(f,rec[f]||""));
 }
 $("crewToggle").addEventListener("click",()=>{crewOn=!crewOn;applyCrew();saveSettings()});
+function tsetSync(){const s=$("tsetSum");if(!s)return;s.textContent=[["crewToggle","Crew"],["travToggle","Travel"],["milToggle","24h"],["decToggle","Decimal"]].filter(x=>$(x[0]).getAttribute("aria-checked")==="true").map(x=>x[1]).join(" · ")}
+function closeTset(){$("tsetModal").hidden=true;tsetSync();$("tsetBtn").focus()}
+$("tsetBtn").addEventListener("click",()=>{$("tsetModal").hidden=false;$("crewToggle").focus()});
+$("tsetDone").addEventListener("click",closeTset);
+$("tsetModal").addEventListener("click",e=>{if(e.target.id==="tsetModal")closeTset()});
+$("tsetModal").addEventListener("keydown",e=>{if(e.key==="Escape")closeTset()});
+new MutationObserver(tsetSync).observe($("tsetModal"),{subtree:true,attributes:true,attributeFilter:["aria-checked"]});tsetSync();
 $("travToggle").addEventListener("click",()=>{travOn=!travOn;applyCrew();saveSettings()});
 // Travel: minutes on line 1 (In or Out) and, for two-way travel, line 2 (Out)
 function travMins(n){const h=$("tr"+n+"-h").value,m=$("tr"+n+"-m").value;if(h===""&&m==="")return 0;return (+h||0)*60+(decOn?(+m||0)*6:(+m||0))}
