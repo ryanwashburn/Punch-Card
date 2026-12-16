@@ -53,7 +53,9 @@ body>section>.note,.wrap>.note,.wrap>header,.wrap>header .sub,.wrap>header .cloc
 .slip{background:var(--card);border:1px solid var(--rule);border-radius:6px;padding:18px;display:flex;flex-direction:column;gap:16px;position:relative}
 .slip-head{display:flex;justify-content:space-between;align-items:baseline;gap:10px;flex-wrap:wrap;scroll-margin-top:calc(12px + env(safe-area-inset-top,0px))}
 .day-name{font-weight:700;font-size:1.15rem}
-.date-line{display:flex;align-items:center;gap:8px;min-width:0}
+.date-line{display:flex;align-items:center;gap:8px;min-width:0;flex:1 1 100%}
+.date-line .day-name{flex:1;white-space:nowrap;overflow:hidden;line-height:1.15}
+.date-line .cal-btn{flex:none}
 .cal-btn{appearance:none;display:inline-grid;place-items:center;width:36px;height:36px;flex:none;border:1px solid var(--rule);border-radius:4px;background:var(--soft);color:var(--ink);cursor:pointer}
 .cal-btn:hover{border-color:var(--ink)}
 .cal-btn[aria-expanded="true"]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
@@ -1357,7 +1359,15 @@ function applyCoPerms(){
   ["tcSend","tcPdf"].forEach(id=>{const e=$(id);if(e)e.classList.toggle("permoff",co&&sd!=="edit")});
 }
 // The screen is redrawn often (switching people, new data): check privileges every time
-var __render0=render;render=function(){__render0.apply(this,arguments);applyCoPerms()};
+var __render0=render;render=function(){__render0.apply(this,arguments);applyCoPerms();fitDayName()};
+// The date line stretches across the card: its text is sized to fill the width beside the calendar button
+function fitDayName(){
+  const el=$("dayName"),line=el&&el.parentElement;if(!el||!line||!line.offsetParent)return;
+  const room=line.clientWidth-$("calBtn").offsetWidth-8;if(room<=0)return;
+  el.style.fontSize="100px";const w=el.scrollWidth;if(!w)return;
+  el.style.fontSize=Math.max(16,Math.min(56,Math.floor(100*room/w*0.98)))+"px";
+}
+window.addEventListener("resize",()=>fitDayName());
 function render(){
   const today=key(new Date());
   const isToday=selected===today;
