@@ -123,7 +123,7 @@ button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-vis
 
 .meta{display:flex;flex-direction:column;gap:12px}
 /* Black gaps between the pickers, the day, the week and copy times */
-.slip-day,.copycard{margin-top:14px}
+.slip-day,.weekcard,.copycard{margin-top:14px}
 .copycard .copyc{border-top:0}
 .job{display:flex;flex-direction:column;gap:5px}
 .pickrow{display:flex;gap:8px;align-items:stretch}
@@ -727,7 +727,7 @@ textarea#copybox{width:100%;font-family:var(--mono);font-size:.72rem;min-height:
     </div>
   </section>
 
-  <section class="card" aria-label="Week">
+  <section class="card weekcard" aria-label="Week">
     <div class="card-head">
       <div><span class="range" id="range">Week</span><div class="wk-emp" id="wkEmp"></div></div>
       <div class="nav">
@@ -2391,7 +2391,7 @@ document.addEventListener("input",e=>{if(e.target.id&&/^g\d-(call|m1o|m1i|m2o|m2
 // halts with that line at the top. Only momentum after the finger lifts is caught; flick again to go on.
 (function(){
   let touching=false,armed=false,startY=0,lastY=window.scrollY,stopping=false;
-  const marks=()=>{if($("pcView").hidden)return [];return ["#pcView .date-line","#pcView section[aria-label=Week]"].map(s=>{const el=document.querySelector(s);return el?Math.max(0,el.getBoundingClientRect().top+window.scrollY-10):null}).filter(m=>m!=null).sort((a,b)=>a-b)};
+  const marks=()=>{if($("pcView").hidden)return [];return ["#pcView .slip-day","#pcView .weekcard"].map(s=>{const el=document.querySelector(s);return el?Math.max(0,el.getBoundingClientRect().top+window.scrollY-10):null}).filter(m=>m!=null).sort((a,b)=>a-b)};
   addEventListener("touchstart",()=>{touching=true},{passive:true});
   addEventListener("touchend",()=>{touching=false;startY=window.scrollY;armed=true},{passive:true});
   addEventListener("touchcancel",()=>{touching=false},{passive:true});
