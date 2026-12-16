@@ -75,6 +75,8 @@ body>section>.note,.wrap>.note,.wrap>header,.wrap>header .sub,.wrap>header .cloc
 .cal-foot{display:flex;justify-content:space-between;gap:10px}
 .status{font-size:.72rem;font-weight:700;letter-spacing:.1em;text-transform:uppercase;padding:3px 8px;border-radius:999px;border:1.5px solid currentColor}
 .st-off{color:var(--muted)} .st-work{color:var(--ok)} .st-lunch{color:var(--lunch)} .st-done{color:var(--ink)}
+.statrow{display:flex;align-items:center;justify-content:space-between;gap:10px;width:100%;align-self:stretch;box-sizing:border-box}
+.statrow .clock{color:var(--ink);font-size:1.6rem;margin-left:auto}
 .clock{font-family:var(--mono);font-size:2.4rem;font-weight:500;letter-spacing:-.03em;line-height:1}
 .punch{appearance:none;border:0;background:var(--go);color:var(--go-ink);font-family:var(--display);font-weight:800;
   font-size:1.25rem;letter-spacing:.04em;text-transform:uppercase;padding:18px;border-radius:6px;cursor:pointer;width:100%;
@@ -576,7 +578,7 @@ tr.sel td:first-child{box-shadow:inset 4px 0 0 var(--hl)}
 .tc-chk.off{opacity:.5;cursor:default}
 .toast{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(20px + env(safe-area-inset-bottom,0px));background:var(--ink);color:var(--bg);padding:10px 16px;border-radius:4px;font-size:.85rem;font-weight:600}
 textarea#copybox{width:100%;font-family:var(--mono);font-size:.72rem;min-height:140px;padding:10px;border:1px solid var(--rule);border-radius:4px;background:var(--soft);color:var(--ink)}
-@media (max-width:420px){td{font-size:.66rem;padding:10px 3px} .clock{font-size:2rem}}
+@media (max-width:420px){td{font-size:.66rem;padding:10px 3px} .statrow .clock{font-size:1.4rem}}
 @media (prefers-reduced-motion:reduce){*{transition:none!important}}
 </style>
 
@@ -588,7 +590,6 @@ textarea#copybox{width:100%;font-family:var(--mono);font-size:.72rem;min-height:
       <div class="sub">Weekly time card</div>
       <h1>Punch Card</h1>
     </div>
-    <div class="clock" id="clock">--:--</div>
   </header>
 
   <section class="slip" aria-label="Day punches">
@@ -613,7 +614,7 @@ textarea#copybox{width:100%;font-family:var(--mono);font-size:.72rem;min-height:
           <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/></svg>
         </button>
       </div>
-      <span class="status st-off" id="status">Off the clock</span>
+      <div class="statrow"><span class="status st-off" id="status">Off the clock</span><div class="clock" id="clock">--:--</div></div>
     </div>
     <div class="cal" id="calPop" hidden role="group" aria-label="Choose a date">
       <div class="cal-head">
