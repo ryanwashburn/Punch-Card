@@ -1283,7 +1283,7 @@ function mealPen(rec,k){
   const end=rec.out?a.out:(live&&now>=a.in?now:null);
   let l=0,d=0;
   // Wrap grace: wrapping within the grace window waives the last meal period's penalty
-  const wg=e=>rec.wgrace&&rec.out&&e<375;
+  const wg=e=>rec.wgrace&&!rec.grace&&rec.out&&e<375;
   if(rec.lo){const e=a.lo-a.in;l=(rec.grace&&e<375)?0:over(e)}else if(end!=null){const e=end-a.in;l=wg(e)?0:over(e)}
   if(rec.li){const de=rec.out?a.out:(live&&now>=a.li?now:null);if(de!=null){const e=de-a.li;d=wg(e)?0:over(e)}}
   return {l,d};
@@ -1538,7 +1538,7 @@ function render(){
   // Wrap grace only when wrap was called in the first 15 minutes after the last meal period's penalty starts
   {const at=rec.in?absTimes(rec):null,inWin=e=>e>360&&e<375;
    $("graceChk").closest("label").hidden=!(at&&rec.lo&&inWin(at.lo-at.in));
-   $("wgraceChk").closest("label").hidden=!(at&&rec.out&&(rec.li?inWin(at.out-at.li):(!rec.lo&&inWin(at.out-at.in))));}$("mpSum").classList.toggle("has",mp.l+mp.d>0);
+   $("wgraceChk").closest("label").hidden=!!rec.grace||!(at&&rec.out&&(rec.li?inWin(at.out-at.li):(!rec.lo&&inWin(at.out-at.in))));}$("mpSum").classList.toggle("has",mp.l+mp.d>0);
 
   const wd=weekDays();
   const a=wd[0],b=wd[6];
@@ -3342,6 +3342,7 @@ var graceKey=null,pendingGrace=null,graceAsked=new Set();
 function graceWin(r){if(!r||!r.in||!r.lo)return false;const a=absTimes(r),e=a.lo-a.in;return e>360&&e<375}
 // Ask once for any day whose lunch is in the window and hasn't been answered yet
 function maybeAskGrace(k){
+  return; // no pop-up: the Grace checkbox appears on its own when lunch lands in the window
   const r=days[k];
   if(!graceWin(r)||r.grace||r.graceNo||graceAsked.has(k))return;
   if(!$("pcView")||$("pcView").hidden||!$("graceModal").hidden)return;
