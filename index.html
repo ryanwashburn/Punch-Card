@@ -2418,7 +2418,7 @@ function scrollToDay(){const el=document.querySelector("#pcView .slip-day");if(e
   // Ease from the current speed down to zero, landing exactly on the snap point (ease-out cubic)
   function glide(from,to,v){
     armed=false;lock(true);// hiding overflow is what cancels the native fling on iPhone
-    const d=to-from,T=Math.max(180,Math.min(520,3*d/Math.max(v,0.3))),t0=performance.now();
+    const slow=v<1.5,d=to-from,T=Math.max(180,Math.min(slow?950:520,3*d/Math.max(v,0.3))),t0=performance.now();
     const step=now=>{const k=Math.min(1,(now-t0)/T),e=1-Math.pow(1-k,3);window.scrollTo(0,from+d*e);
       if(k<1)anim.raf=requestAnimationFrame(step);else{window.scrollTo(0,to);setTimeout(finish,40)}};
     anim={raf:requestAnimationFrame(step)};
@@ -2432,9 +2432,10 @@ function scrollToDay(){const el=document.querySelector("#pcView .slip-day");if(e
     if(y>prev)vel=vel?vel*0.6+((y-prev)/dt)*0.4:(y-prev)/dt; // px per ms, smoothed
     if(touching||!armed||y<=prev)return;
     const m=marks().find(m=>m>startY+2&&m>prev);if(m==null)return;
-    const left=m-y,reach=vel*160; // start easing when the snap point is about 160ms away at this speed
+    // start easing when the snap point is about 160ms away; slow flicks start sooner for a longer, gentler glide
+    const left=m-y,reach=vel*(vel<1.5?160+(1.5-vel)*160:160);
     if(left<=0){glide(y,m,vel);return} // overshot in one jump: ease back onto it
-    if(left<=Math.max(reach,24))glide(y,m,vel);
+    if(left<=Math.max(reach,vel<1.5?70:24))glide(y,m,vel);
   },{passive:true});
 })();
 // Meal penalty box: "1st 2nd" typed or filled in the box shows as two numbers, one in each triangle
