@@ -121,7 +121,10 @@ body>section>.note,.wrap>.note,.wrap>header,.wrap>header .sub,.wrap>header .cloc
 .link:hover{color:var(--ink)}
 button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible{outline:2px solid var(--ok);outline-offset:2px}
 
-.meta{display:flex;flex-direction:column;gap:12px;padding-bottom:14px;border-bottom:1px dashed var(--rule)}
+.meta{display:flex;flex-direction:column;gap:12px}
+/* Black gaps between the pickers, the day, the week and copy times */
+.slip-day,.copycard{margin-top:14px}
+.copycard .copyc{border-top:0}
 .job{display:flex;flex-direction:column;gap:5px}
 .pickrow{display:flex;gap:8px;align-items:stretch}
 .pickrow select{flex:1;min-width:0}
@@ -320,6 +323,8 @@ body.ro #pSlide,body.ro #skipLunch,body.ro #undoBtn,body.ro #locGps,body.ro #loc
 body.ro .tbtn,body.ro .chip,body.ro #slots select,body.ro #graceChk,body.ro #wgraceChk,body.ro #rrChk{pointer-events:none}
 body.ro .tbtn{background:transparent}
 body.shared #copyC,body.shared #tcReset{display:none!important}
+body.ro .copycard,body.shared .copycard{display:none!important}
+body.shared.coadmin .copycard{display:block!important}
 body.shared.coadmin #copyC{display:block!important}
 .permoff{display:none!important}
 .modal-box.tpbox{max-width:360px;width:calc(100% - 24px);border-top:0;border-radius:14px;gap:0}
@@ -641,7 +646,7 @@ textarea#copybox{width:100%;font-family:var(--mono);font-size:.72rem;min-height:
     </div>
   </header>
 
-  <section class="slip" aria-label="Day punches">
+  <section class="slip slip-meta" aria-label="Project, job and employee">
     <div class="meta">
       <div class="job">
         <label for="f-project">Project name</label>
@@ -656,6 +661,9 @@ textarea#copybox{width:100%;font-family:var(--mono);font-size:.72rem;min-height:
         <div class="pickrow"><select id="f-emp"></select><button type="button" class="gear" id="g-emp" aria-label="Edit employee" title="Edit employee"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21.17 6.81a2.82 2.82 0 0 0-3.99-3.99L3.84 16.17a2 2 0 0 0-.5.83l-1.32 4.35a.5.5 0 0 0 .62.62l4.35-1.32a2 2 0 0 0 .83-.5z"/><path d="m15 5 4 4"/></svg></button></div>
       </div>
     </div>
+  </section>
+
+  <section class="slip slip-day" aria-label="Day punches">
     <div class="slip-head">
       <div class="date-line">
         <span class="day-name" id="dayName">Today</span>
@@ -746,6 +754,9 @@ textarea#copybox{width:100%;font-family:var(--mono);font-size:.72rem;min-height:
         <div class="gross-note" id="grossNote"></div>
       </div>
     </div>
+  </section>
+
+  <section class="card copycard" aria-label="Copy times for other crew members">
     <div class="copyc" id="copyC">
       <div class="cc-h">Copy times for other crew members</div>
       <div class="cc-days" id="ccDays" role="group" aria-label="Days to copy"></div>
@@ -2376,24 +2387,22 @@ function syncDayWords(){
   }
 }
 document.addEventListener("input",e=>{if(e.target.id&&/^g\d-(call|m1o|m1i|m2o|m2i|wrap)$/.test(e.target.id))syncDayWords()});
-// Scroll stop: a flick that carries the page down past the date halts with the date at the top.
-// It only catches momentum after the finger lifts; dragging past it, or flicking again, goes on through.
+// Scroll stops: a flick that carries the page down past the date, or past the top of the weekly summary,
+// halts with that line at the top. Only momentum after the finger lifts is caught; flick again to go on.
 (function(){
-  let touching=false,armed=false,lastY=window.scrollY,stopping=false;
-  const mark=()=>{const el=document.querySelector("#pcView .date-line");if(!el||$("pcView").hidden)return null;return Math.max(0,el.getBoundingClientRect().top+window.scrollY-10)};
+  let touching=false,armed=false,startY=0,lastY=window.scrollY,stopping=false;
+  const marks=()=>{if($("pcView").hidden)return [];return ["#pcView .date-line","#pcView section[aria-label=Week]"].map(s=>{const el=document.querySelector(s);return el?Math.max(0,el.getBoundingClientRect().top+window.scrollY-10):null}).filter(m=>m!=null).sort((a,b)=>a-b)};
   addEventListener("touchstart",()=>{touching=true},{passive:true});
-  addEventListener("touchend",()=>{touching=false;const m=mark();armed=m!=null&&window.scrollY<m-2},{passive:true});
+  addEventListener("touchend",()=>{touching=false;startY=window.scrollY;armed=true},{passive:true});
   addEventListener("touchcancel",()=>{touching=false},{passive:true});
   addEventListener("scroll",()=>{
-    const y=window.scrollY,prev=lastY;lastY=y;if(touching||!armed||stopping)return;
-    const m=mark();if(m==null||y<=prev)return;
-    if(prev<m&&y>=m){
-      armed=false;stopping=true;
-      // Hiding overflow for a moment is what cancels the fling on iPhone; scrollTo does it on Android
-      const h=document.documentElement,b=document.body,ho=h.style.overflow,bo=b.style.overflow;
-      h.style.overflow=b.style.overflow="hidden";window.scrollTo(0,m);
-      setTimeout(()=>{h.style.overflow=ho;b.style.overflow=bo;window.scrollTo(0,m);lastY=m;stopping=false},60);
-    }
+    const y=window.scrollY,prev=lastY;lastY=y;if(touching||!armed||stopping||y<=prev)return;
+    const m=marks().find(m=>m>startY+2&&prev<m&&y>=m);if(m==null)return;
+    armed=false;stopping=true;
+    // Hiding overflow for a moment is what cancels the fling on iPhone; scrollTo does it on Android
+    const h=document.documentElement,b=document.body,ho=h.style.overflow,bo=b.style.overflow;
+    h.style.overflow=b.style.overflow="hidden";window.scrollTo(0,m);
+    setTimeout(()=>{h.style.overflow=ho;b.style.overflow=bo;window.scrollTo(0,m);lastY=m;stopping=false},60);
   },{passive:true});
 })();
 // Meal penalty box: "1st 2nd" typed or filled in the box shows as two numbers, one in each triangle
