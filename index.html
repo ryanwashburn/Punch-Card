@@ -1145,13 +1145,15 @@ function dayPay(rec,k,nth){
   const W=rnd(wm/60);
   const a=absTimes(rec),live=k===key(new Date()),end=rec.out?a.out:(live?mins(nowHM()):a.in);
   const E=(end-a.in)/60;
-  // Hours by multiplier, then the hours after the triple-time mark move up to 3x
+  // Hours by multiplier: the guaranteed hours are paid even when fewer are worked, each at the
+  // multiplier the contract gives that hour (on a 10-hour guarantee, hours 9 and 10 at 1.5x).
+  // Then the hours worked after the triple-time mark move up to 3x.
+  const minCall=parseFloat(job2&&job2.guar)>0?parseFloat(job2.guar):8,PH=Math.max(W,minCall);
   const by={};let from=0;
-  steps.forEach(([upto,m])=>{const h=Math.max(0,Math.min(W,upto)-from);if(h>0)by[m]=(by[m]||0)+h;from=Math.max(from,upto)});
+  steps.forEach(([upto,m])=>{const h=Math.max(0,Math.min(PH,upto)-from);if(h>0)by[m]=(by[m]||0)+h;from=Math.max(from,upto)});
   if(R.trip){let x=rnd(Math.min(W,Math.max(0,E-R.trip)));
     Object.keys(by).map(Number).sort((p,q)=>q-p).forEach(m=>{if(x<=0||m>=3)return;const take=Math.min(x,by[m]);by[m]-=take;by[3]=(by[3]||0)+take;x-=take});}
-  const base=steps[0][1],minCall=parseFloat(job2&&job2.guar)>0?parseFloat(job2.guar):8;
-  if(W<minCall)by[base]=(by[base]||0)+(minCall-W);   // minimum call: the job's guaranteed hours (8 if none)
+  const base=steps[0][1];
   let pay=0;Object.keys(by).forEach(m=>{pay+=by[m]*rate*m});
   // Meal penalties: each late meal starts its own count. "One hour's pay" is at the multiplier
   // the employee is on when that late half hour starts (worked hours for the steps, elapsed for triple time)
