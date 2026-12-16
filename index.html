@@ -1147,9 +1147,14 @@ function dayPay(rec,k,nth){
   const base=steps[0][1];
   if(W<8)by[base]=(by[base]||0)+(8-W);   // minimum call: 8 hours' pay
   let pay=0;Object.keys(by).forEach(m=>{pay+=by[m]*rate*m});
-  // Meal penalties: each late meal starts its own count
+  // Meal penalties: each late meal starts its own count. "One hour's pay" is at the multiplier
+  // the employee is on when that late half hour starts (worked hours for the steps, elapsed for triple time)
+  const multAt=(wh,eh)=>{let m=steps[steps.length-1][1];for(const [upto,mm] of steps){if(wh<upto){m=mm;break}}if(R.trip&&eh>=R.trip)m=Math.max(m,3);return m};
   const mp=mealPen(rec,k);let meals=0;
-  [mp.l,mp.d].forEach(n=>{for(let i=0;i<n;i++){const v=R.meal[Math.min(i,R.meal.length-1)];meals+=v==="h"?rate*base:v}});
+  const lunchW=rec.lo?(a.lo-a.in)/60:0,backE=rec.li?(a.li-a.in)/60:0;
+  [[mp.l,0,0],[mp.d,lunchW,backE]].forEach(([n,w0,e0])=>{for(let i=0;i<n;i++){const v=R.meal[Math.min(i,R.meal.length-1)];
+    if(v!=="h"){meals+=v;continue}
+    const into=6+i*0.5;meals+=rate*multAt(w0+into,e0+into)}});
   return {pay:pay+meals,by,meals,rate,ck};
 }
 // Meal penalties: one for every started half hour past 6:00
