@@ -133,6 +133,7 @@ button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-vis
 .pickrow select{flex:1;min-width:0}
 .gear{appearance:none;flex:none;width:48px;display:grid;place-items:center;border:1px solid var(--rule);border-radius:4px;background:var(--soft);color:var(--ink);cursor:pointer}
 .gear:hover{border-color:var(--ink)}
+.gear[hidden],.pickrow select[hidden]{display:none}
 .job label.devchk{display:flex;align-items:center;gap:8px;margin-bottom:4px;font-size:.85rem;font-weight:600;letter-spacing:0;text-transform:none;color:var(--ink);cursor:pointer}
 .devchk input:disabled+span{color:var(--muted)}
 .addf .defhint{margin-top:-8px}
@@ -362,6 +363,23 @@ body.shared.coadmin #copyC{display:block!important}
 .tsetBtn:hover{border-color:var(--ink)}
 .tsetSum{font-size:.78rem;color:var(--muted);text-align:right;min-height:0}
 .tsetSum:empty{display:none}
+.pickbtn{flex:1;min-width:0;display:flex;align-items:center;gap:8px;height:38px;box-sizing:border-box;padding:0 10px 0 38px;font:inherit;font-size:1.05rem;font-weight:600;color:var(--ink);background:var(--soft);border:1px solid var(--rule);border-radius:4px;cursor:pointer;text-align:center}
+.pickbtn .pk-v{flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.pickbtn svg{flex:none;color:var(--muted)}
+.pickbtn.empty .pk-v{color:var(--muted);font-weight:500}
+#pk-emp .pk-v{text-transform:uppercase}
+/* Name search on the detail pages */
+.namewrap{position:relative;display:flex;gap:8px}
+.namewrap input{flex:1;min-width:0}
+.findbtn{flex:none;width:44px;display:grid;place-items:center;border:1px solid var(--rule);border-radius:4px;background:var(--soft);color:var(--ink);cursor:pointer}
+.findbtn[aria-expanded=true]{border-color:var(--ink)}
+.sug{position:absolute;left:0;right:0;top:calc(100% + 4px);z-index:30;background:var(--card);border:1px solid var(--rule);border-radius:6px;box-shadow:0 8px 24px rgba(0,0,0,.18);max-height:320px;overflow:auto;padding:4px}
+.sug button{display:flex;justify-content:space-between;align-items:baseline;gap:10px;width:100%;text-align:left;font:inherit;font-weight:600;padding:10px 10px;border:0;border-radius:4px;background:none;color:var(--ink);cursor:pointer}
+.sug button:hover,.sug button:focus-visible{background:var(--soft)}
+.sug button small{font-weight:400;color:var(--muted);font-size:.78rem;white-space:nowrap}
+.sug button.cur{color:var(--ok)}
+.sug .sug-new{color:var(--go);border-top:1px solid var(--rule);border-radius:0 0 4px 4px}
+.sug .sug-none{padding:10px;color:var(--muted);font-size:.9rem}
 #f-dtype,#f-loc,#f-project,#f-job,#f-emp{padding-top:7px;padding-bottom:7px;height:38px;box-sizing:border-box}
 #dtRow .tsetBtn{min-height:0}
 @media (max-width:360px){.tsetBtn{font-size:.8rem;padding:0 9px;gap:5px}.tsetBtn svg{width:15px;height:15px}#f-dtype{padding-left:10px;padding-right:6px}}
@@ -652,16 +670,16 @@ textarea#copybox{width:100%;font-family:var(--mono);font-size:.72rem;min-height:
   <section class="slip slip-meta" aria-label="Project, job and employee">
     <div class="meta">
       <div class="job">
-        <label for="f-project">Project name</label>
-        <div class="pickrow"><select id="f-project"></select><button type="button" class="gear" id="g-project" aria-label="Edit project" title="Edit project"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21.17 6.81a2.82 2.82 0 0 0-3.99-3.99L3.84 16.17a2 2 0 0 0-.5.83l-1.32 4.35a.5.5 0 0 0 .62.62l4.35-1.32a2 2 0 0 0 .83-.5z"/><path d="m15 5 4 4"/></svg></button></div>
+        <label for="pk-project">Project name</label>
+        <div class="pickrow"><button type="button" class="pickbtn" id="pk-project" data-kind="project"><span class="pk-v"></span><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></button><select id="f-project" hidden tabindex="-1" aria-hidden="true"></select><button type="button" class="gear" hidden id="g-project" aria-label="Edit project" title="Edit project"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21.17 6.81a2.82 2.82 0 0 0-3.99-3.99L3.84 16.17a2 2 0 0 0-.5.83l-1.32 4.35a.5.5 0 0 0 .62.62l4.35-1.32a2 2 0 0 0 .83-.5z"/><path d="m15 5 4 4"/></svg></button></div>
       </div>
       <div class="job">
-        <label for="f-job">Job title</label>
-        <div class="pickrow"><select id="f-job"></select><button type="button" class="gear" id="g-job" aria-label="Edit job title" title="Edit job title"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21.17 6.81a2.82 2.82 0 0 0-3.99-3.99L3.84 16.17a2 2 0 0 0-.5.83l-1.32 4.35a.5.5 0 0 0 .62.62l4.35-1.32a2 2 0 0 0 .83-.5z"/><path d="m15 5 4 4"/></svg></button></div>
+        <label for="pk-job">Job title</label>
+        <div class="pickrow"><button type="button" class="pickbtn" id="pk-job" data-kind="job"><span class="pk-v"></span><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></button><select id="f-job" hidden tabindex="-1" aria-hidden="true"></select><button type="button" class="gear" hidden id="g-job" aria-label="Edit job title" title="Edit job title"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21.17 6.81a2.82 2.82 0 0 0-3.99-3.99L3.84 16.17a2 2 0 0 0-.5.83l-1.32 4.35a.5.5 0 0 0 .62.62l4.35-1.32a2 2 0 0 0 .83-.5z"/><path d="m15 5 4 4"/></svg></button></div>
       </div>
       <div class="job">
-        <label for="f-emp">Employee name</label>
-        <div class="pickrow"><select id="f-emp"></select><button type="button" class="gear" id="g-emp" aria-label="Edit employee" title="Edit employee"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21.17 6.81a2.82 2.82 0 0 0-3.99-3.99L3.84 16.17a2 2 0 0 0-.5.83l-1.32 4.35a.5.5 0 0 0 .62.62l4.35-1.32a2 2 0 0 0 .83-.5z"/><path d="m15 5 4 4"/></svg></button></div>
+        <label for="pk-emp">Employee name</label>
+        <div class="pickrow"><button type="button" class="pickbtn" id="pk-emp" data-kind="emp"><span class="pk-v"></span><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></button><select id="f-emp" hidden tabindex="-1" aria-hidden="true"></select><button type="button" class="gear" hidden id="g-emp" aria-label="Edit employee" title="Edit employee"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21.17 6.81a2.82 2.82 0 0 0-3.99-3.99L3.84 16.17a2 2 0 0 0-.5.83l-1.32 4.35a.5.5 0 0 0 .62.62l4.35-1.32a2 2 0 0 0 .83-.5z"/><path d="m15 5 4 4"/></svg></button></div>
       </div>
     </div>
   </section>
@@ -1477,7 +1495,7 @@ function applyCoPerms(){
   ["tcSend","tcPdf"].forEach(id=>{const e=$(id);if(e)e.classList.toggle("permoff",co&&sd!=="edit")});
 }
 // The screen is redrawn often (switching people, new data): check privileges every time
-var __render0=render;render=function(){__render0.apply(this,arguments);
+var __render0=render;render=function(){__render0.apply(this,arguments);syncPickBtns();
   {const r=days[selected];if(r&&!r.in&&r.autoL&&!share&&!render._tidy){render._tidy=true;setTimeout(()=>{render._tidy=false;const x=days[selected];if(x&&!x.in&&x.autoL)dropAutoLunch(selected)},0)}}applyCoPerms();fitDayName();
   const n=weekProjects().length,eb=$("exportBtn");eb.textContent=n>1?"Export to Timecards":"Export to Timecard";
   eb.setAttribute("aria-label",n>1?"Export to timecards, one for each of this week's "+n+" projects":"Export to timecard")};
@@ -2733,9 +2751,10 @@ function openAdd(kind,editName){
   document.querySelectorAll("#addForm .sigbtn,#addForm #add-sigdel,#xBoxes button").forEach(e=>{e.disabled=ro});
   if(!(share&&share.tier==="admin")){$("addSave").hidden=ro;$("addCancel").textContent=ro?"Close":"Cancel"}
   if(ro){$("addTitle").textContent={emp:"Your details",job:"Your job",project:"The project"}[kind]||$("addTitle").textContent;$("addSub").textContent="Shared by "+share.adminName+". "+(share.tier==="view"?"View only: ask them to make changes.":"Ask them to change this.")}
+  setupNameSearch(kind);
   $("pcView").hidden=true;$("addView").hidden=false;window.scrollTo(0,0);
   addSnap=addFormState();
-  if(!ro)setTimeout(()=>$("add-name").focus(),50);
+  if(!ro&&!addEdit)setTimeout(()=>$("add-name").focus(),50);
 }
 var adminInvites={};   // slug -> invite this account has sent
 const TIER_NAMES={view:"View only",approve:"Edit with approval",full:"Full personal access",admin:"Additional admin"};
@@ -2970,9 +2989,61 @@ function addFormState(){
   return JSON.stringify([v,typeof addSig!=="undefined"?addSig:null,typeof jobDraft!=="undefined"?jobDraft:null]);
 }
 $("addBack").addEventListener("click",()=>{
+  if(addEdit&&$("add-name")&&!$("add-name").disabled&&$("add-name").value.trim()!==addEdit)$("add-name").value=addEdit;
   if(!$("addSave").hidden&&addFormState()!==addSnap)$("addForm").requestSubmit();else closeAdd();
 });
 ["project","emp","job"].forEach(kd=>$("g-"+kd).addEventListener("click",()=>{const v=$("f-"+kd).value;openAdd(kd,v&&v.indexOf("__")!==0?v:null)}));
+// ---------- Project, job and employee: one button each, opening its page with a name search ----------
+function syncPickBtns(){["project","job","emp"].forEach(k=>{const b=$("pk-"+k);if(!b)return;const v=$("f-"+k).value,ok=v&&v.indexOf("__")!==0;
+  b.querySelector(".pk-v").textContent=ok?v:"Choose "+(/^[aeiou]/i.test(PICK_LABEL[k])?"an ":"a ")+PICK_LABEL[k];b.classList.toggle("empty",!ok);b.setAttribute("aria-label",(ok?PICK_LABEL[k]+": "+v:"Choose "+PICK_LABEL[k])+". Opens its page.")})}
+["project","job","emp"].forEach(k=>$("pk-"+k).addEventListener("click",()=>{const v=$("f-"+k).value;openAdd(k,v&&v.indexOf("__")!==0?v:null)}));
+// The last day each name was used, newest first; names never used follow in A–Z order
+function namesByRecent(kind){
+  const last={};Object.keys(allDays).forEach(k=>{const r=allDays[k];if(!r||!r[kind])return;const n=r[kind].toLowerCase(),d=k.slice(0,10);if(!last[n]||last[n]<d)last[n]=d});
+  let list=namesFor(kind);
+  if(kind==="emp"&&share&&share.tier==="admin"&&!share.hasAdmin)list=list.filter(n=>!sameName(n,selfEmp));
+  return list.map(n=>({n,d:last[n.toLowerCase()]||""})).sort((a,b)=>a.d===b.d?a.n.localeCompare(b.n):(b.d>a.d?1:-1));
+}
+function canAddNew(kind){return !(share&&(share.tier==="view"||share.tier==="approve"||(share.tier==="admin"&&((kind==="emp"&&coPerm("addemp","crew")!=="edit")||(kind==="job"&&coPerm("jtitle","crew")!=="edit")))))}
+function canChoose(kind){return kind==="emp"||!(share&&(share.tier==="view"||share.tier==="approve"))}
+function setupNameSearch(kind){
+  const inp=$("add-name");if(!inp||inp.closest(".namewrap"))return;
+  const wrap=document.createElement("div");wrap.className="namewrap";inp.parentNode.insertBefore(wrap,inp);wrap.appendChild(inp);
+  const fb=document.createElement("button");fb.type="button";fb.className="findbtn";fb.id="add-find";fb.setAttribute("aria-expanded","false");fb.setAttribute("aria-controls","addSug");
+  fb.setAttribute("aria-label","Show all "+PICK_LABEL[kind]+(kind==="emp"?"s":"s")+", most recent first");
+  fb.innerHTML='<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg>';
+  wrap.appendChild(fb);
+  const box=document.createElement("div");box.className="sug";box.id="addSug";box.hidden=true;box.setAttribute("role","listbox");wrap.appendChild(box);
+  inp.setAttribute("aria-controls","addSug");inp.setAttribute("aria-autocomplete","list");
+  if(!canChoose(kind)&&!canAddNew(kind)){fb.hidden=true;return}
+  const fmtD=d=>{if(!d)return "";const x=fromKey(d);return "last "+MON[x.getMonth()]+" "+x.getDate()+(x.getFullYear()!==new Date().getFullYear()?", "+x.getFullYear():"")};
+  const show=(all)=>{
+    const q=inp.value.trim().toLowerCase(),cur=($("f-"+kind).value||"").toLowerCase();
+    let L=namesByRecent(kind);
+    // Typing filters; the magnifier (or a name that's already filled in) shows everything
+    if(!all&&q&&!(addEdit&&q===addEdit.toLowerCase()))L=L.filter(x=>x.n.toLowerCase().includes(q));
+    box.textContent="";
+    if(canChoose(kind))L.slice(0,all?200:8).forEach(x=>{const b=document.createElement("button");b.type="button";b.setAttribute("role","option");
+      const s=document.createElement("span");s.textContent=x.n;b.appendChild(s);const sm=document.createElement("small");sm.textContent=x.n.toLowerCase()===cur?"on this day":fmtD(x.d);b.appendChild(sm);
+      if(x.n.toLowerCase()===cur)b.classList.add("cur");b.addEventListener("click",()=>choose(x.n));box.appendChild(b)});
+    const typed=inp.value.trim(),exists=namesFor(kind).some(n=>n.toLowerCase()===typed.toLowerCase());
+    if(!all&&typed&&!exists&&canAddNew(kind)&&addEdit){const b=document.createElement("button");b.type="button";b.className="sug-new";b.textContent="+ Add \u201c"+typed+"\u201d as a new "+PICK_LABEL[kind];
+      b.addEventListener("click",()=>{openAdd(kind,null);$("add-name").value=typed;hide()});box.appendChild(b)}
+    if(!box.children.length){if(!all&&(!typed||(!addEdit&&!exists))){hide();return}const n=document.createElement("div");n.className="sug-none";n.textContent=all?"Nothing saved yet. Type a name to add one.":"No match.";box.appendChild(n)}
+    box.hidden=false;fb.setAttribute("aria-expanded",String(!!all));inp.setAttribute("aria-expanded","true");
+  };
+  const hide=()=>{box.hidden=true;fb.setAttribute("aria-expanded","false");inp.setAttribute("aria-expanded","false")};
+  const choose=n=>{hide();
+    if(kind==="emp"){closeAdd();if(!sameName(n,curEmp))switchEmp(n);return}
+    closeAdd();const s=$("f-"+kind);fillPick("f-"+kind,kind,n);s.value=n;s.dispatchEvent(new Event("change"));
+  };
+  inp.addEventListener("input",()=>show(false));
+  inp.addEventListener("keydown",e=>{if(e.key==="Escape"&&!box.hidden){e.stopPropagation();hide()}if(e.key==="ArrowDown"&&!box.hidden){const f=box.querySelector("button");if(f){e.preventDefault();f.focus()}}});
+  box.addEventListener("keydown",e=>{const bs=[...box.querySelectorAll("button")],i=bs.indexOf(document.activeElement);
+    if(e.key==="ArrowDown"&&i<bs.length-1){e.preventDefault();bs[i+1].focus()}if(e.key==="ArrowUp"){e.preventDefault();(i>0?bs[i-1]:inp).focus()}if(e.key==="Escape"){hide();inp.focus()}});
+  fb.addEventListener("click",()=>{if(!box.hidden&&fb.getAttribute("aria-expanded")==="true")hide();else show(true)});
+  document.addEventListener("pointerdown",e=>{if(!wrap.contains(e.target))hide()},{capture:true});
+}
 $("addCancel").addEventListener("click",closeAdd);
 $("addForm").addEventListener("submit",e=>{
   e.preventDefault();
