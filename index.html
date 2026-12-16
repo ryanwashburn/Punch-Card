@@ -2256,7 +2256,9 @@ function fillTC(){
   const wd=weekDays(),wk=curWk(),ov=(tcDocs[wk]&&tcDocs[wk].cells)||{},hdr=tcDocs.tchdr||{};
   const comp={};let proj="",job="",emp="",loc="";const notes=[],locs=[],sts=[];let mpL=0,mpD=0;const alc={car:0,kit:0,cell:0,pd:0};
   wd.forEach((d,i)=>{
-    const k=key(d),r0=days[k]||{},p="g"+i+"-",r=inCard(r0)?r0:{};
+    const k=key(d),r0=days[k]||{},p="g"+i+"-",rc=inCard(r0)?r0:{};
+    // A day with no times and no Idle/Travel/Holiday type stays blank: no location, notes or allowances
+    const r=(ALLT_HAS(rc)||rc.dtype)?rc:{};
     // Only what you entered goes on the card: no default State, and dates only on days with times
     if(ALLT_HAS(r)||r.dtype)comp[p+"date"]=(d.getMonth()+1)+"/"+d.getDate();
     if(r.loc){const sl=splitLoc(r.loc);comp[p+"city"]=sl.city;if(sl.state)comp[p+"state"]=sl.state;const lk=r.loc.trim().toLowerCase();if(!locs.includes(lk))locs.push(lk);if(sl.state&&!sts.includes(sl.state))sts.push(sl.state)}
@@ -2285,6 +2287,8 @@ function fillTC(){
     const tv=taInto(k);if(tv)bits.push("turnaround not met ("+fmtDur(Math.max(0,tv.rest))+" off)");
     if(bits.length)notes.push(lab+": "+bits.join("; "));
   });
+  // Header names still come from the week even if only an empty day has them
+  if(!proj||!job||!emp)wd.forEach(d=>{const r0=days[key(d)]||{};if(!inCard(r0))return;if(!proj&&r0.project)proj=r0.project;if(!job&&r0.job)job=r0.job;if(!emp&&r0.emp)emp=r0.emp});
   const we=wd[6];comp["h-weekend"]=(we.getMonth()+1)+"/"+we.getDate()+"/"+we.getFullYear();
   comp["h-picture"]=proj;comp["h-name"]=emp;
   // Details saved on the New project / employee / job title pages fill the matching boxes
