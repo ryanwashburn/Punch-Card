@@ -491,6 +491,8 @@ tr.sel td:first-child{box-shadow:inset 4px 0 0 var(--hl)}
 .grid .tl{border-left:2.5px solid #111!important}
 .grid td.c-call input,.grid td.c-m1o input,.grid td.c-m1i input,.grid td.c-m2o input,.grid td.c-m2i input,.grid td.c-wrap input{font-size:11.5px;padding:0;letter-spacing:-.02em}
 td.diag{position:relative}
+td.c-call{position:relative}
+.dwords{position:absolute;left:0;top:0;bottom:0;background:#fbfbf8;display:flex;align-items:center;justify-content:space-between;padding:0 18px;box-sizing:border-box;font-family:var(--body);font-weight:700;font-size:15px;color:#1c3f94;pointer-events:none;z-index:1}
 td.diag input:not(:focus){color:transparent}
 td.diag .mpn{position:absolute;font-family:var(--body);font-weight:600;font-variant-numeric:normal;letter-spacing:0;color:#1c3f94;line-height:1;pointer-events:none}
 td.diag .mpn{font-size:12px}
@@ -2207,7 +2209,7 @@ function fillTC(){
     const bits=[];if(crew.length)bits.push(crew.join(", "));if(r.in){const tr=travelOf(r);
       if(tr.in)bits.push(fmtDur(tr.in)+" travel added before call (In "+fmtTC(r.in)+", call shown as "+comp["g"+i+"-call"]+")");
       if(tr.out&&r.out)bits.push(fmtDur(tr.out)+" travel added after wrap (Out "+fmtTC(r.out)+", wrap shown as "+comp["g"+i+"-wrap"]+")");}
-    if(r.dtype)bits.push({idle:"Idle day",travel:"Travel day",holiday:"Holiday"}[r.dtype]||r.dtype);
+    if(r.dtype&&ALLT_HAS(r))bits.push({idle:"Idle day",travel:"Travel day",holiday:"Holiday"}[r.dtype]||r.dtype);
     if(r.grace)bits.push("grace called");
     if(r.note)bits.push(r.note.replace(/\s*\n\s*/g," / "));
     const tv=taInto(k);if(tv)bits.push("turnaround not met ("+fmtDur(Math.max(0,tv.rest))+" off)");
@@ -2223,6 +2225,7 @@ function fillTC(){
   comp["h-job"]=job+(jE.occ?" / "+jE.occ:"");comp["h-rate"]=jE.rate||"";comp["h-guar"]=jE.guar||"";
   if(mpL+mpD>0)comp["t-mp"]=mpL+"\u2003"+mpD;
   comp["tc-comments"]=notes.join("\n");
+  tcDayWords=wd.map(d=>{const k=key(d),r0=days[k]||{},r=inCard(r0)?r0:{};return r.dtype&&!ALLT_HAS(r)?({idle:"IDLE DAY",travel:"TRAVEL DAY",holiday:"HOLIDAY"}[r.dtype]||""):""});
   // Allowances: just the days you marked, no dollar amounts
   const dayTxt=(lab,n)=>n?lab+": "+n+" day"+(n>1?"s":""):"";
   comp["a1-1"]=dayTxt("Kit",alc.kit);comp["a1-3"]=dayTxt("Car",alc.car);comp["a3-3"]=dayTxt("Cell",alc.cell);
@@ -2241,7 +2244,23 @@ function fillTC(){
   $("tcHint").textContent=(multi?"This week has "+weekProjects().length+" projects, so each has its own time card. This one is "+(tcProj||weekProjects()[0])+". ":"")+"Week ending "+comp["h-weekend"]+", filled in with only what you entered, plus each day's total hours. Tap any box to type in it; your changes are saved.";
 }
 // The time card does no pay math: 1X / 1.5X / 2X, rates, totals and Total Amount are yours to fill in
-function recalcTC(){syncMP()}
+function recalcTC(){syncMP();syncDayWords()}
+// Idle, travel or holiday days with no times: the words run across Call through Wrap
+var tcDayWords=[];
+const DW_COLS=["call","m1o","m1i","m2o","m2i","wrap"];
+function syncDayWords(){
+  for(let i=0;i<7;i++){
+    const first=$("g"+i+"-call");if(!first)continue;const td=first.closest("td");
+    let o=td.querySelector(".dwords");
+    const typed=DW_COLS.some(c=>{const e=$("g"+i+"-"+c);return e&&e.value.trim()});
+    const w=typed?"":(tcDayWords[i]||"");
+    if(!w){if(o)o.remove();continue}
+    if(!o){o=document.createElement("div");o.className="dwords";td.appendChild(o)}
+    if(o.dataset.w!==w){o.dataset.w=w;o.innerHTML="";w.split("").forEach(ch=>{const s=document.createElement("span");s.textContent=ch===" "?"\u00a0":ch;o.appendChild(s)})}
+    o.style.width=(DW_COLS.reduce((s,c)=>s+$("g"+i+"-"+c).closest("td").offsetWidth,0)-1.5)+"px";
+  }
+}
+document.addEventListener("input",e=>{if(e.target.id&&/^g\d-(call|m1o|m1i|m2o|m2i|wrap)$/.test(e.target.id))syncDayWords()});
 // Meal penalty box: "1st 2nd" typed or filled in the box shows as two numbers, one in each triangle
 // Every number sits the same distance from the diagonal as a single digit centered in its triangle.
 // The 2nd-meal triangle is the 1st turned upside down, so its number is placed the same way from the other corner.
@@ -2424,7 +2443,7 @@ $("snd-text").addEventListener("click",()=>{
   sndStatus("Opening your email app with the week summary in the message.");
 });
 
-$("exportBtn").addEventListener("click",()=>{saveNote();tcProj="";fillTC();resetPdfBtn();$("pcView").hidden=true;$("tcView").hidden=false;applyFit();syncMP();window.scrollTo(0,0)});
+$("exportBtn").addEventListener("click",()=>{saveNote();tcProj="";fillTC();resetPdfBtn();$("pcView").hidden=true;$("tcView").hidden=false;applyFit();syncMP();syncDayWords();window.scrollTo(0,0)});
 $("tcBack").addEventListener("click",()=>{$("tcView").hidden=true;$("pcView").hidden=false;render();window.scrollTo(0,0)});
 
 // ---------- New project / employee / job title page ----------
