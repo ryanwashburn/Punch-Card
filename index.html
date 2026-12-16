@@ -431,6 +431,8 @@ td.bad{color:var(--warn);font-weight:700}
 .modal-box button.g-no{background:transparent;color:var(--ink);border:1.5px solid var(--rule);font-size:1.05rem;padding:13px}
 th.ovh,td.ov{text-align:center}
 td.ov{color:var(--stamp);font-weight:700}
+td.dwk{padding-left:4px;padding-right:4px}
+.dwk-in{display:flex;justify-content:space-between;font-family:var(--display);font-weight:800;font-size:.8rem;color:var(--ink);letter-spacing:0}
 tr.row{cursor:pointer} tr.row:hover td{background:var(--soft)}
 tr.sel td,tr.row.sel:hover td{background:color-mix(in srgb,var(--hl) 28%,var(--card))}
 tr.sel td:first-child{box-shadow:inset 4px 0 0 var(--hl)}
@@ -1534,7 +1536,7 @@ function render(){
     tr.tabIndex=0;
     const lunchTxt=r.lo?(fmt12(r.lo)+"–"+(r.li?fmt12(r.li):"…")):"";
     const cells=[
-      ["d",DOW[dd.getDay()],MON[dd.getMonth()]+" "+dd.getDate(),r.in?[r.project,r.job,r.loc].filter(Boolean).join(" · "):(r.dtype?({idle:"Idle day",travel:"Travel day",holiday:"Holiday"}[r.dtype]||""):"")],
+      ["d",DOW[dd.getDay()],MON[dd.getMonth()]+" "+dd.getDate(),r.in?[r.project,r.job,r.loc].filter(Boolean).join(" · "):""],
       ["",r.in?fmt12(r.in):"—"],
       ["lu",lunchTxt||"—"],
       ["",r.out?fmt12(r.out):(r.in&&k===today?"…":"—")],
@@ -1543,9 +1545,13 @@ function render(){
     if(vIn)cells[1][0]="bad";
     if(vOut)cells[3][0]="bad";
     if(ovWeek)cells.splice(4,0,["ov",isOvernight(r)?"+1":""]);
+    // Idle, travel or holiday with no times: the words run across In through Out, like the time card
+    const dw=r.dtype&&!ALLT_HAS(r)?({idle:"IDLE DAY",travel:"TRAVEL DAY",holiday:"HOLIDAY"}[r.dtype]||""):"";
+    if(dw){const n=cells.length-2;cells.splice(1,n,["dwk",dw,null,null,n])}
     cells.forEach(c=>{
       const td=document.createElement("td");
       if(c[0])td.className=c[0];
+      if(c[4]){td.colSpan=c[4];const w=document.createElement("span");w.className="dwk-in";c[1].split("").forEach(ch=>{const s=document.createElement("span");s.textContent=ch===" "?"\u00a0":ch;w.appendChild(s)});td.appendChild(w);tr.appendChild(td);return}
       td.textContent=c[1];
       if(c[1]==="—")td.classList.add("dim");
       if(c[2]){const s=document.createElement("small");s.textContent=c[2];if(c[3]){const jb=document.createElement("span");jb.className="jb";jb.textContent=c[3];s.appendChild(jb)}td.appendChild(s)}
