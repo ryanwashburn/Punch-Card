@@ -378,6 +378,7 @@ body.shared.coadmin #copyC{display:block!important}
 .mpsum{align-items:center}
 .mpsum{flex-wrap:wrap;row-gap:8px}
 .mpsum>*{white-space:nowrap}
+.mpsum .gchk[hidden]{display:none}
 .mpsum .gchk+.gchk{margin-left:4px}
 .mpsum .gchk:nth-of-type(2){margin-right:auto}
 .mpsum .mpc{margin-left:auto;display:inline-flex;align-items:center;gap:8px}
@@ -1476,7 +1477,12 @@ function render(){
   $("lunchLen").textContent=fmtDur(lunchMins(rec,selected));
   $("dayTotal").textContent=fmtDur(worked(rec,selected));
   if(typeof maybeAskGrace==="function"&&typeof graceAsked!=="undefined")setTimeout(()=>maybeAskGrace(selected),0);
-  const mp=mealPen(rec,selected);$("mpLen").textContent=mp.l+" / "+mp.d;$("graceChk").checked=!!rec.grace;$("wgraceChk").checked=!!rec.wgrace;$("mpSum").classList.toggle("has",mp.l+mp.d>0);
+  const mp=mealPen(rec,selected);$("mpLen").textContent=mp.l+" / "+mp.d;$("graceChk").checked=!!rec.grace;$("wgraceChk").checked=!!rec.wgrace;
+  // Grace shows only when lunch was called in the first 15 minutes after its penalty starts (6 hours in);
+  // Wrap grace only when wrap was called in the first 15 minutes after the last meal period's penalty starts
+  {const at=rec.in?absTimes(rec):null,inWin=e=>e>360&&e<375;
+   $("graceChk").closest("label").hidden=!(at&&rec.lo&&inWin(at.lo-at.in));
+   $("wgraceChk").closest("label").hidden=!(at&&rec.out&&(rec.li?inWin(at.out-at.li):(!rec.lo&&inWin(at.out-at.in))));}$("mpSum").classList.toggle("has",mp.l+mp.d>0);
 
   const wd=weekDays();
   const a=wd[0],b=wd[6];
