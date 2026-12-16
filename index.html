@@ -403,6 +403,7 @@ td.bad{color:var(--warn);font-weight:700}
 .modal-box p{margin:0;line-height:1.5}
 .modal-box button{appearance:none;border:0;background:var(--ink);color:var(--bg);font:inherit;font-weight:700;padding:12px;border-radius:4px;cursor:pointer}
 .grace-box{border-top-color:var(--go)}
+.modal-box .hol-list{font-size:.85rem;color:var(--muted);line-height:1.45}
 .grace-box h2{color:var(--ink)}
 .modal-box button.g-yes{background:var(--go);color:var(--go-ink);font-size:1.05rem;padding:14px}
 .modal-box button.g-no{background:transparent;color:var(--ink);border:1.5px solid var(--rule);font-size:1.05rem;padding:13px}
@@ -959,6 +960,15 @@ textarea#copybox{width:100%;font-family:var(--mono);font-size:.72rem;min-height:
         <button type="button" class="crew-toggle" id="milToggle" role="switch" aria-checked="false"><span class="sw" aria-hidden="true"></span>Military time</button>
         <button type="button" class="crew-toggle" id="decToggle" role="switch" aria-checked="false"><span class="sw" aria-hidden="true"></span>Decimal</button>
     <button type="button" id="tsetDone" class="g-yes">Done</button>
+  </div>
+</div>
+<div class="modal" id="holModal" hidden role="alertdialog" aria-modal="true" aria-labelledby="holTitle" aria-describedby="holBody">
+  <div class="modal-box">
+    <h2 id="holTitle">Not an IATSE holiday</h2>
+    <p id="holBody"></p>
+    <p class="hol-list" id="holList"></p>
+    <button type="button" id="holKeep" class="g-no">Keep as holiday</button>
+    <button type="button" id="holWork" class="g-yes">Change to Worked</button>
   </div>
 </div>
 <div class="modal lcmodal" id="lunchModal" hidden role="alertdialog" aria-modal="true" aria-labelledby="lcTitle" aria-describedby="lcBody">
@@ -1949,12 +1959,42 @@ $("f-project").addEventListener("change",e=>{
   setRec(selected,rec);if(v)toast("Project set to "+v);
 });
 $("f-project").addEventListener("keydown",e=>{if(e.key==="Enter"){e.preventDefault();$("f-emp").focus()}});
+// IATSE Local 52 holidays by contract (Majors: Section 11 of the Feature and Television contract).
+// A holiday on a Saturday is observed the Friday before, on a Sunday the Monday after; either date counts.
+function holidaysFor(y,ck){
+  const D=(m,d)=>new Date(y,m,d),nth=(m,dow,n)=>{const d=D(m,1);d.setDate(1+((dow-d.getDay()+7)%7)+(n-1)*7);return d},last=(m,dow)=>{const d=D(m+1,0);d.setDate(d.getDate()-((d.getDay()-dow+7)%7));return d};
+  const easter=(()=>{const a=y%19,b=Math.floor(y/100),c=y%100,d=Math.floor(b/4),e=b%4,f=Math.floor((b+8)/25),g=Math.floor((b-f+1)/3),h=(19*a+b-d-g+15)%30,i=Math.floor(c/4),k=c%4,l=(32+2*e+2*i-h-k)%7,m=Math.floor((a+11*h+22*l)/451),mo=Math.floor((h+l-7*m+114)/31),da=((h+l-7*m+114)%31)+1;return D(mo-1,da)})();
+  const thx=nth(10,4,4),after=new Date(thx);after.setDate(thx.getDate()+1),gf=new Date(easter);gf.setDate(easter.getDate()-2);
+  const L=[["New Year's Day",D(0,1),1],["Martin Luther King Jr. Day",nth(0,1,3)],["Presidents' Day",nth(1,1,3)]];
+  if(ck==="lb")L.push(["Good Friday",gf]);
+  L.push(["Memorial Day",last(4,1)]);
+  if(y>=2025)L.push(["Juneteenth",D(5,19),1]);
+  L.push(["Independence Day",D(6,4),1],["Labor Day",nth(8,1,1)]);
+  if(ck!=="lb")L.push(["Veterans Day",D(10,11),1]);
+  L.push(["Thanksgiving Day",thx]);if(ck!=="co")L.push(["Day after Thanksgiving",after]);
+  L.push(["Christmas Day",D(11,25),1]);
+  return L.map(([n,d,fixed])=>{const o=new Date(d);if(fixed){if(o.getDay()===6)o.setDate(o.getDate()-1);else if(o.getDay()===0)o.setDate(o.getDate()+1)}return {name:n,date:d,obs:o}});
+}
+function holidayOn(k,ck){const d=fromKey(k),same=(a,b)=>a.getFullYear()===b.getFullYear()&&a.getMonth()===b.getMonth()&&a.getDate()===b.getDate();
+  return [d.getFullYear()-1,d.getFullYear(),d.getFullYear()+1].flatMap(y=>holidaysFor(y,ck)).find(h=>same(h.date,d)||same(h.obs,d))||null}
+window.pcHolidays={holidaysFor,holidayOn};
+var holKey=null;
+function checkHoliday(k){
+  const r=days[k]||{},proj=findEntry("project",r.project||curProj()),ck=contractKey(proj&&proj.contract);
+  if(holidayOn(k,ck))return;
+  const d=fromKey(k),CN={th:"Majors Theatrical",tv:"Majors TV & Streaming",co:"Commercials (AICP)",lb:"Low Budget Theatrical"};
+  $("holBody").textContent=DOWL[d.getDay()]+", "+MON[d.getMonth()]+" "+d.getDate()+" isn't a recognized holiday"+(CN[ck]?" under the "+CN[ck]+" contract":" under the Local 52 contract")+".";
+  $("holList").textContent="Holidays in "+d.getFullYear()+": "+holidaysFor(d.getFullYear(),ck).map(h=>{const o=h.obs;return h.name+" ("+MON[o.getMonth()]+" "+o.getDate()+")"}).join(", ")+".";
+  holKey=k;$("holModal").hidden=false;$("holWork").focus();
+}
+$("holKeep").addEventListener("click",()=>{$("holModal").hidden=true;holKey=null});
+$("holWork").addEventListener("click",()=>{$("holModal").hidden=true;const k=holKey;holKey=null;if(!k)return;const rec=Object.assign({},days[k]||{});delete rec.dtype;setRec(k,rec);toast("Type of day: Worked")});
 // Type of day: Worked is the default and isn't stored
 var DTYPE_LAB={idle:"Idle",travel:"Travel",holiday:"Holiday"};
 $("f-dtype").addEventListener("change",e=>{
   const v=e.target.value,cur=days[selected]||{};if(v===(cur.dtype||""))return;
   const rec=Object.assign({},cur);if(v)rec.dtype=v;else delete rec.dtype;
-  setRec(selected,rec);toast("Type of day: "+(DTYPE_LAB[v]||"Worked"));
+  setRec(selected,rec);toast("Type of day: "+(DTYPE_LAB[v]||"Worked"));if(v==="holiday")checkHoliday(selected);
 });
 $("f-loc").addEventListener("change",e=>{
   const v=e.target.value.trim();const cur=days[selected]||{};
