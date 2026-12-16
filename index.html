@@ -1534,7 +1534,7 @@ function render(){
     tr.tabIndex=0;
     const lunchTxt=r.lo?(fmt12(r.lo)+"–"+(r.li?fmt12(r.li):"…")):"";
     const cells=[
-      ["d",DOW[dd.getDay()],MON[dd.getMonth()]+" "+dd.getDate(),[r.project,r.job,r.loc].filter(Boolean).join(" · ")],
+      ["d",DOW[dd.getDay()],MON[dd.getMonth()]+" "+dd.getDate(),r.in?[r.project,r.job,r.loc].filter(Boolean).join(" · "):(r.dtype?({idle:"Idle day",travel:"Travel day",holiday:"Holiday"}[r.dtype]||""):"")],
       ["",r.in?fmt12(r.in):"—"],
       ["lu",lunchTxt||"—"],
       ["",r.out?fmt12(r.out):(r.in&&k===today?"…":"—")],
