@@ -488,6 +488,7 @@ tr.sel td:first-child{box-shadow:inset 4px 0 0 var(--hl)}
 .grid td.c-rtype,.grid td.mpl{text-align:center;font-weight:800;font-size:15px}
 .grid .tl{border-left:2.5px solid #111!important}
 .grid td.c-call input,.grid td.c-m1o input,.grid td.c-m1i input,.grid td.c-m2o input,.grid td.c-m2i input,.grid td.c-wrap input{font-size:11.5px;padding:0;letter-spacing:-.02em}
+td.diag input{font-size:.82em}
 .diag{background:linear-gradient(to bottom right,transparent calc(50% - .8px),#111 calc(50% - .8px),#111 calc(50% + .8px),transparent calc(50% + .8px))}
 .grid tfoot td{border:0;padding:0;height:52px;vertical-align:middle}
 .grid tfoot td.bx{border:1px solid #111}
@@ -2164,7 +2165,7 @@ function drawProjBar(){
 function fillTC(){
   drawProjBar();
   const wd=weekDays(),wk=curWk(),ov=(tcDocs[wk]&&tcDocs[wk].cells)||{},hdr=tcDocs.tchdr||{};
-  const comp={};let proj="",job="",emp="",loc="";const notes=[],locs=[],sts=[];const alc={car:0,kit:0,cell:0,pd:0};
+  const comp={};let proj="",job="",emp="",loc="";const notes=[],locs=[],sts=[];let mpL=0,mpD=0;const alc={car:0,kit:0,cell:0,pd:0};
   wd.forEach((d,i)=>{
     const k=key(d),r0=days[k]||{},p="g"+i+"-",r=inCard(r0)?r0:{};
     // Only what you entered goes on the card: no default State, and dates only on days with times
@@ -2178,6 +2179,8 @@ function fillTC(){
       const wrapT=(r.out&&tr.out)?shiftT(r.out,tr.out):r.out;
       comp[p+"call"]=fmtTC(callT);comp[p+"m1o"]=fmtTC(r.lo);comp[p+"m1i"]=fmtTC(r.li);comp[p+"wrap"]=fmtTC(wrapT);
       const w=worked(r,k)+tr.in+(r.out?tr.out:0);comp[p+"total"]=hrsTxt(w);
+      // Meal penalties in the split box: 1st meal on the left of the diagonal, 2nd meal on the right
+      const mp=mealPen(r,k);if(mp.l+mp.d>0){comp[p+"mp"]=mp.l+"\u2003"+mp.d;mpL+=mp.l;mpD+=mp.d}
     }
     if(r.project)proj=r.project;if(r.job)job=r.job;if(r.emp)emp=r.emp;if(r.loc)loc=r.loc;
     ALLOW.forEach(a=>{if(r[a])alc[a]++});
@@ -2199,6 +2202,7 @@ function fillTC(){
   comp["h-prod"]=pE.prodco||pE.prod||"";comp["h-location"]=(locs.length>1&&sts.length)?sts.join("/"):loc;comp["h-acct"]=pE.acct||"";
   comp["h-loanout"]=eE.loanout||"";comp["h-fedid"]=eE.fedid||"";comp["h-ssn4"]=eE.ssn4||"";
   comp["h-job"]=job+(jE.occ?" / "+jE.occ:"");comp["h-rate"]=jE.rate||"";comp["h-guar"]=jE.guar||"";
+  if(mpL+mpD>0)comp["t-mp"]=mpL+"\u2003"+mpD;
   comp["tc-comments"]=notes.join("\n");
   // Allowances: just the days you marked, no dollar amounts
   const dayTxt=(lab,n)=>n?lab+": "+n+" day"+(n>1?"s":""):"";
