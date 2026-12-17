@@ -478,6 +478,7 @@ td.bad{color:var(--warn);font-weight:700}
 .net-amt{font-family:var(--mono);font-weight:700;font-size:1.6rem;color:var(--ok)}
 .net-parts{font-size:.8rem;color:var(--muted);line-height:1.4}
 #weekGross{cursor:pointer}
+.gross-note .al-line{display:block;color:var(--muted)}
 .calcbtn{display:inline-flex;align-items:center;gap:8px;align-self:flex-start;font:inherit;font-size:.92rem;font-weight:700;padding:9px 14px;border:1px solid var(--rule);border-radius:4px;background:var(--soft);color:var(--ink);cursor:pointer}
 .calcbtn small{font-weight:500;color:var(--muted)}
 .rrf>span:first-child{font-size:.66rem;font-weight:700;letter-spacing:.09em;text-transform:uppercase;color:var(--muted)}
@@ -1698,13 +1699,24 @@ function render(){
   let gross=0,nth=0,miss={rate:0,contract:0},got=0;const hb={},firstMiss={};let mealsTot=0;
   weekDays().forEach(dd=>{const k=key(dd),r=days[k]||{};if(!worked(r,k))return;nth++;const p=dayPay(r,k,nth);if(!p)return;
     if(p.missing){miss[p.missing]++;if(!firstMiss[p.missing])firstMiss[p.missing]=k;return}got++;gross+=p.pay;mealsTot+=p.meals;Object.keys(p.by).forEach(m=>{hb[m]=(hb[m]||0)+p.by[m]})});
-  $("weekGross").textContent=got?"$"+gross.toLocaleString("en-US",{minimumFractionDigits:2,maximumFractionDigits:2}):"—";
+  // Allowances: Car, Kit, Cell and Per diem for each day their button is on, at the day's job title rate
+  // (or the employee's default). Daily rates count per day; weekly rates once a week.
+  const AL_SRC={car:"car",kit:"kit",cell:"phone",pd:"pd"},alw={car:0,kit:0,cell:0,pd:0},wkSeen={};
+  weekDays().forEach(dd=>{const k=key(dd),r=days[k]||{};
+    const job=r.job?findEntry("job",r.job):null,emp=findEntry("emp",r.emp||curEmp||selfEmp),job2=job||(emp&&emp.defaultJob?findEntry("job",emp.defaultJob):null);
+    ALLOW.forEach(a=>{if(!r[a])return;const s=(job2&&job2[AL_SRC[a]])||(emp&&emp[AL_SRC[a]]);const rt=s&&parseFloat(s.rate);if(!rt)return;
+      if(s.per==="week"){const id=a+"|"+(job2&&job2[AL_SRC[a]]?job2.name:"emp");if(wkSeen[id])return;wkSeen[id]=1}
+      alw[a]+=rt})});
+  const alTot=alw.car+alw.kit+alw.cell+alw.pd,wages=got?gross:0;
+  gross=wages+alTot;
+  $("weekGross").textContent=(got||alTot)?"$"+gross.toLocaleString("en-US",{minimumFractionDigits:2,maximumFractionDigits:2}):"—";
   const gn=$("grossNote");gn.textContent="";
   // The multipliers show only with the Breakdown switch on
   const showBreak=ls(true,"pc-gbreak")==="1";
   $("weekGross").closest(".gross").hidden=ls(true,"pc-gshow")==="0";
-  renderNet(got?gross:0,weekDays()[6]);
-  if(got&&showBreak){const parts=Object.keys(hb).map(Number).sort((p,q)=>p-q).filter(m=>hb[m]>0.001).map(m=>m+"x "+(Math.round(hb[m]*100)/100));if(mealsTot)parts.push("meals $"+mealsTot.toFixed(2));
+  renderNet(wages,weekDays()[6],alw);
+  if(alTot){const s=document.createElement("span");s.className="al-line";["Wages "+$m(wages)].concat(ALLOW.filter(a=>alw[a]).map(a=>ALLOW_LABEL[a]+" "+$m(alw[a]))).forEach((x,i)=>{if(i)s.appendChild(document.createTextNode(" · "));const q=document.createElement("span");q.style.whiteSpace="nowrap";q.textContent=x;s.appendChild(q)});gn.appendChild(s)}
+  if(got&&showBreak){if(gn.lastChild)gn.appendChild(document.createElement("br"));const parts=Object.keys(hb).map(Number).sort((p,q)=>p-q).filter(m=>hb[m]>0.001).map(m=>m+"x "+(Math.round(hb[m]*100)/100));if(mealsTot)parts.push("meals $"+mealsTot.toFixed(2));
     const s=document.createElement("span");s.textContent=parts.join(" · ");gn.appendChild(s)}
   // Tap a note to go to the earliest day that's missing that information
   [["rate"," an hourly rate on the job title"],["contract"," a contract type on the project"]].forEach(([kind,what])=>{if(!miss[kind])return;
@@ -2728,14 +2740,16 @@ function netGet(n){return n?netAll()[n.toLowerCase()]||null:null}
 window.pcEstNet=estNet;
 var netSync=null;
 function netSet(n,f){const a=netAll();a[n.toLowerCase()]=f;ls(false,"pc-netf",JSON.stringify(a));if(netSync)netSync(a)}
-const $m=n=>"$"+n.toLocaleString("en-US",{minimumFractionDigits:2,maximumFractionDigits:2});
-function renderNet(gross,lastDay){
+function $m(n){return "$"+n.toLocaleString("en-US",{minimumFractionDigits:2,maximumFractionDigits:2})}
+function renderNet(gross,lastDay,alw){
   const tg=$("netTgl"),box=$("netBox"),vo=!!(share&&share.tier==="view");
   const on=ls(true,"pc-net")==="1",f=netGet(curEmpName());
   tg.hidden=vo;tg.setAttribute("aria-checked",String(on&&!!f));
-  box.hidden=vo||!on||!f||!gross;if(box.hidden)return;
+  const al=alw?alw.car+alw.kit+alw.cell+alw.pd:0;
+  box.hidden=vo||!on||!f||!(gross||al);if(box.hidden)return;
   const r=estNet(gross,f,lastDay.getFullYear());
-  $("netAmt").textContent=$m(r.net);
+  $("netAmt").textContent=$m(r.net+al);
+  if(al)r.parts.push(["+ allowances, not taxed",al]);
   const np=$("netParts");np.textContent="";
   r.parts.map(p=>p[0]+" "+$m(p[1])).concat(r.stateNote?[r.stateNote]:[]).forEach((s,i)=>{if(i)np.appendChild(document.createTextNode(" · "));const sp=document.createElement("span");sp.style.whiteSpace="nowrap";sp.textContent=s;np.appendChild(sp)});
 }
