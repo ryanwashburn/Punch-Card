@@ -475,6 +475,10 @@ td.bad{color:var(--warn);font-weight:700}
 .net-note{margin:0;font-size:.82rem;color:var(--muted)}
 .net-note:empty{display:none}
 .netbox{margin-top:8px;text-align:right}
+.net-row{display:flex;justify-content:flex-end;align-items:center;gap:8px}
+.net-row .gross-tgl{margin:0}
+.net-gear{display:grid;place-items:center;width:36px;height:36px;border:1px solid var(--rule);border-radius:4px;background:var(--soft);color:var(--ink);cursor:pointer}
+.net-gear[hidden]{display:none}
 .net-amt{font-family:var(--mono);font-weight:700;font-size:1.6rem;color:var(--ok)}
 .net-parts{font-size:.8rem;color:var(--muted);line-height:1.4}
 #weekGross{cursor:pointer}
@@ -800,7 +804,7 @@ textarea#copybox{width:100%;font-family:var(--mono);font-size:.72rem;min-height:
         <div class="sub">Est. gross to date</div>
         <div class="total" id="weekGross" role="button" tabindex="0" title="Tap to show the overtime breakdown">—</div>
         <div class="gross-note" id="grossNote"></div>
-        <button type="button" class="crew-toggle gross-tgl" id="netTgl" role="switch" aria-checked="false"><span class="sw" aria-hidden="true"></span>Est. net pay</button>
+        <div class="net-row"><button type="button" class="crew-toggle gross-tgl" id="netTgl" role="switch" aria-checked="false"><span class="sw" aria-hidden="true"></span>Est. net pay</button><button type="button" class="net-gear" id="netGear" hidden aria-label="Net pay factors" title="Net pay factors"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06A1.65 1.65 0 0 0 4.68 15a1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06A1.65 1.65 0 0 0 9 4.68a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06A1.65 1.65 0 0 0 19.4 9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg></button></div>
         <div class="netbox" id="netBox" hidden><div class="sub">Est. net</div><div class="net-amt" id="netAmt">—</div><div class="net-parts" id="netParts"></div></div>
       </div>
     </div>
@@ -1091,8 +1095,8 @@ textarea#copybox{width:100%;font-family:var(--mono);font-size:.72rem;min-height:
     <label class="rrf"><span>Where you work</span><select id="nf-work"><option value="ny">New York</option><option value="nj">New Jersey</option><option value="pa">Pennsylvania</option><option value="ct">Connecticut</option><option value="other">Another state</option></select></label></div>
     <div class="nf-two"><label class="rrf"><span>3 · Children under 17</span><input id="nf-kids" inputmode="numeric" placeholder="0" autocomplete="off"></label>
     <label class="rrf"><span>Other dependents</span><input id="nf-deps" inputmode="numeric" placeholder="0" autocomplete="off"></label></div>
+    <label class="rrf"><span>Or your W-4 dependents amount, $ a year</span><span class="money"><span aria-hidden="true">$</span><input id="nf-s3" inputmode="decimal" placeholder="Shown as Fed W/H on EP pay stubs" autocomplete="off"></span></label>
     <label class="rrf"><span>Extra federal withholding per week (W-4 line 4c)</span><span class="money"><span aria-hidden="true">$</span><input id="nf-extra" inputmode="decimal" placeholder="0.00" autocomplete="off"></span></label>
-    <label class="rrf"><span>4 · Union work dues, % of gross</span><span class="money"><input id="nf-dues" inputmode="decimal" placeholder="0" autocomplete="off"><span aria-hidden="true">%</span></span></label>
     <fieldset class="nf-states"><legend>More state details <small>(optional, for a closer estimate)</small></legend>
       <div class="nf-chips"><label><input type="checkbox" id="nfx-ny" data-st="ny">NY</label><label><input type="checkbox" id="nfx-nj" data-st="nj">NJ</label><label><input type="checkbox" id="nfx-pa" data-st="pa">PA</label><label><input type="checkbox" id="nfx-ct" data-st="ct">CT</label></div>
       <div class="nf-bub" id="nfb-ny" hidden><span class="nf-tag">NY</span>
@@ -1714,7 +1718,7 @@ function render(){
   // The multipliers show only with the Breakdown switch on
   const showBreak=ls(true,"pc-gbreak")==="1";
   $("weekGross").closest(".gross").hidden=ls(true,"pc-gshow")==="0";
-  renderNet(wages,weekDays()[6],alw);
+  renderNet(wages,weekDays()[6],alw,got?mealsTot:0);
   if(alTot){const s=document.createElement("span");s.className="al-line";["Wages "+$m(wages)].concat(ALLOW.filter(a=>alw[a]).map(a=>ALLOW_LABEL[a]+" "+$m(alw[a]))).forEach((x,i)=>{if(i)s.appendChild(document.createTextNode(" · "));const q=document.createElement("span");q.style.whiteSpace="nowrap";q.textContent=x;s.appendChild(q)});gn.appendChild(s)}
   if(got&&showBreak){if(gn.lastChild)gn.appendChild(document.createElement("br"));const parts=Object.keys(hb).map(Number).sort((p,q)=>p-q).filter(m=>hb[m]>0.001).map(m=>m+"x "+(Math.round(hb[m]*100)/100));if(mealsTot)parts.push("meals $"+mealsTot.toFixed(2));
     const s=document.createElement("span");s.textContent=parts.join(" · ");gn.appendChild(s)}
@@ -2658,6 +2662,7 @@ $("tcSend").addEventListener("click",()=>{
 $("weekGross").addEventListener("click",()=>{ls(false,"pc-gbreak",ls(true,"pc-gbreak")==="1"?"0":"1");render()});
 $("weekGross").addEventListener("keydown",e=>{if(e.key==="Enter"||e.key===" "){e.preventDefault();$("weekGross").click()}});
 // ---------- Est. net pay: rough weekly withholding from published tables ----------
+// Checked against an Entertainment Partners stub (NY resident working in NJ): NJ, NY difference and NYC matched.
 // Federal: IRS Pub. 15-T Worksheet 1A, STANDARD annual schedules (2026, 2027). NY State: NYS-50-T-NYS weekly
 // exact calculation (2026, 2027). NYC: NYS-50-T-NYC (1/26). FICA 6.2% + 1.45%; NY SDI 0.5% up to $0.60/wk;
 // NY PFL 0.432% (2026) / 0.452% (2027). NJ: NJ-WT weekly Rate A/B; TDI+FLI 0.19%+0.23% (2026), 0.24%+0.24% (2027).
@@ -2709,20 +2714,24 @@ function estNet(gross,f,year){
   const y=FED[year]?year:(year<2026?2026:2027),fs=f.fs==="mfj"?"mfj":f.fs==="hoh"?"hoh":"single";
   const kids=Math.max(0,parseInt(f.kids)||0),deps=Math.max(0,parseInt(f.deps)||0),ex=kids+deps;
   const T=FED[y][fs];const adj=Math.max(0,gross*52-(fs==="mfj"?12900:8600));let i=0;T[0].forEach((a,j)=>{if(adj>=a)i=j});
-  let fed=(T[1][i]+(adj-T[0][i])*FED_R[i])/52-(kids*2200+deps*500)/52;fed=Math.max(0,fed)+(+f.extra||0);
+  let fed=(T[1][i]+(adj-T[0][i])*FED_R[i])/52-(f.s3!==undefined&&f.s3!==""?+f.s3:kids*2200+deps*500)/52;fed=Math.max(0,fed)+(+f.extra||0);
   const ss=gross*.062,med=gross*.0145;
   const parts=[["Federal",fed],["Soc. Sec. & Medicare",ss+med]];let stateNote="";
   const mj=f.fs==="mfj",X=f.x||{},num=v=>Math.max(0,+v||0),cnt=(v,d)=>v!==undefined&&v!==""?Math.max(0,parseInt(v)||0):d;
   const NY=X.ny||{},NJ=X.nj||{},PA=X.pa||{},CTX=X.ct||{};
+  const nyRes=f.live==="nyc"||f.live==="ny";
+  const nyTax=()=>{const nex=cnt(NY.allow,ex),st=NYS[y][mj?"married":"single"],net=Math.max(0,gross-(mj?152.90:142.30)-19.25*nex);return net>=st.max?net*52*.1045/52:bracket(net,st)};
+  const nycTax=()=>bracket(Math.max(0,gross-(mj?105.75:96.15)-19.25*cnt(NY.allow,ex)),NYC_T)+num(NY.xnyc);
   const njTax=()=>bracket(Math.max(0,gross-19.20*cnt(NJ.allow,ex)),NJ_T[NJ.table||(mj||f.fs==="hoh"?"B":"A")])+num(NJ.extra);
-  if(f.work==="ny"){const nex=cnt(NY.allow,ex),st=NYS[y][mj?"married":"single"],net=Math.max(0,gross-(mj?152.90:142.30)-19.25*nex);
-    parts.push(["NY State",(net>=st.max?net*52*.1045/52:bracket(net,st))+num(NY.extra)]);
-    if(f.live==="nyc")parts.push(["NYC",bracket(Math.max(0,gross-(mj?105.75:96.15)-19.25*nex),NYC_T)+num(NY.xnyc)]);
+  if(f.work==="ny"){
+    parts.push(["NY State",nyTax()+num(NY.extra)]);
+    if(f.live==="nyc")parts.push(["NYC",nycTax()]);
     parts.push(["NY SDI & PFL",Math.min(gross*.005,.6)+gross*(y>=2027?.00452:.00432)])}
   else if(f.work==="nj"){
     // Pennsylvania residents working in NJ are withheld PA tax under the reciprocal agreement
     parts.push(f.live==="pa"?["PA State",gross*.0307]:["NJ State",njTax()]);
-    parts.push(["NJ TDI & FLI",gross*(y>=2027?.0048:.0042)])}
+    // A New York payroll keeps NY disability and family leave for New Yorkers working in NJ
+    if(nyRes)parts.push(["NY SDI & PFL",Math.min(gross*.005,.6)+gross*(y>=2027?.00452:.00432)]);else parts.push(["NJ TDI & FLI",gross*(y>=2027?.0048:.0042)])}
   else if(f.work==="pa"){
     // New Jersey residents working in PA are withheld NJ tax under the reciprocal agreement
     parts.push(f.live==="nj"?["NJ State",njTax()]:["PA State",gross*.0307]);
@@ -2730,7 +2739,10 @@ function estNet(gross,f,year){
     if(num(PA.eit))parts.push(["PA local EIT",gross*num(PA.eit)/100]);else stateNote="PA local earned income tax isn't included"}
   else if(f.work==="ct"){parts.push(["CT State",ctTax(gross,CTX.code||(mj?"C":f.fs==="hoh"?"B":f.fs==="mfs"?"A":"F"))+num(CTX.extra)]);parts.push(["CT Paid Leave",gross*.005])}
   else stateNote="Out-of-state tax isn't estimated";
-  const dues=gross*(+f.dues||0)/100;if(dues)parts.push(["Dues",dues]);
+  // New York residents working elsewhere: NY withholds what its tax exceeds the other state's, NYC its full resident tax
+  if(nyRes&&f.work!=="ny"&&f.work!=="other"){const other=parts.filter(p=>/ State$/.test(p[0])).reduce((s,p)=>s+p[1],0);
+    parts.push(["NY State (resident)",Math.max(0,nyTax()-other)+num(NY.extra)]);if(f.live==="nyc")parts.push(["NYC",nycTax()])}
+
   const tot=parts.reduce((s,p)=>s+p[1],0);
   return {net:Math.max(0,gross-tot),parts,stateNote,year:y};
 }
@@ -2741,15 +2753,19 @@ window.pcEstNet=estNet;
 var netSync=null;
 function netSet(n,f){const a=netAll();a[n.toLowerCase()]=f;ls(false,"pc-netf",JSON.stringify(a));if(netSync)netSync(a)}
 function $m(n){return "$"+n.toLocaleString("en-US",{minimumFractionDigits:2,maximumFractionDigits:2})}
-function renderNet(gross,lastDay,alw){
+function renderNet(gross,lastDay,alw,meals){
   const tg=$("netTgl"),box=$("netBox"),vo=!!(share&&share.tier==="view");
   const on=ls(true,"pc-net")==="1",f=netGet(curEmpName());
   tg.hidden=vo;tg.setAttribute("aria-checked",String(on&&!!f));
-  const al=alw?alw.car+alw.kit+alw.cell+alw.pd:0;
-  box.hidden=vo||!on||!f||!(gross||al);if(box.hidden)return;
-  const r=estNet(gross,f,lastDay.getFullYear());
-  $("netAmt").textContent=$m(r.net+al);
-  if(al)r.parts.push(["+ allowances, not taxed",al]);
+  $("netGear").hidden=vo||!on||!f;
+  // Payroll taxes the car allowance like wages; kit rental, cell and per diem come through untaxed
+  const car=alw?alw.car:0,al=alw?alw.kit+alw.cell+alw.pd:0;
+  box.hidden=vo||!on||!f||!(gross||car||al);if(box.hidden)return;
+  const r=estNet(gross+car,f,lastDay.getFullYear());
+  // Local 52 work dues: 2.5% of wages, not counting meal penalties
+  const dues=Math.max(0,gross-(meals||0))*.025;if(dues)r.parts.push(["Local 52 dues",dues]);
+  $("netAmt").textContent=$m(Math.max(0,r.net-dues)+al);
+  if(al)r.parts.push(["+ untaxed allowances",al]);
   const np=$("netParts");np.textContent="";
   r.parts.map(p=>p[0]+" "+$m(p[1])).concat(r.stateNote?[r.stateNote]:[]).forEach((s,i)=>{if(i)np.appendChild(document.createTextNode(" · "));const sp=document.createElement("span");sp.style.whiteSpace="nowrap";sp.textContent=s;np.appendChild(sp)});
 }
@@ -2759,7 +2775,7 @@ function openNet(name,fromTgl){
   netFor=name;netFromTgl=!!fromTgl;const f=netGet(name)||{};
   $("netTitle").textContent="Est. net pay for "+name;
   $("nf-fs").value=f.fs||"";$("nf-live").value=f.live||"";$("nf-work").value=f.work||"ny";
-  $("nf-kids").value=f.kids||"";$("nf-deps").value=f.deps||"";$("nf-extra").value=f.extra||"";$("nf-dues").value=f.dues||"";
+  $("nf-kids").value=f.kids||"";$("nf-deps").value=f.deps||"";$("nf-extra").value=f.extra||"";$("nf-s3").value=f.s3||"";
   const X=f.x||{};
   NF_X.forEach(([st,flds])=>{const on=!!X[st];$("nfx-"+st).checked=on;$("nfb-"+st).hidden=!on;flds.forEach(([id,k])=>{$(id).value=(X[st]||{})[k]||""})});
   $("netNote").textContent="Your answers are saved under Est. net pay factors on "+name+"'s employee page, kept privately on this device and in your own account.";
@@ -2773,13 +2789,15 @@ function closeNet(){$("netModal").hidden=true;render()}
 $("netTgl").addEventListener("click",()=>{
   if(share&&share.tier==="view")return;
   if($("netTgl").getAttribute("aria-checked")==="true"){ls(false,"pc-net","0");render();return}
+  if(netGet(curEmpName())){ls(false,"pc-net","1");render();return}
   openNet(curEmpName(),true);
 });
 $("netCancel").addEventListener("click",closeNet);
+$("netGear").addEventListener("click",()=>openNet(curEmpName(),false));
 $("netModal").addEventListener("keydown",e=>{if(e.key==="Escape")closeNet()});
 $("netForm").addEventListener("submit",e=>{
   e.preventDefault();
-  const f={fs:$("nf-fs").value,live:$("nf-live").value,work:$("nf-work").value,kids:$("nf-kids").value.replace(/\D/g,""),deps:$("nf-deps").value.replace(/\D/g,""),extra:$("nf-extra").value.trim()?num$($("nf-extra").value).toFixed(2):"",dues:$("nf-dues").value.trim()?String(num$($("nf-dues").value)):""};
+  const f={fs:$("nf-fs").value,live:$("nf-live").value,work:$("nf-work").value,kids:$("nf-kids").value.replace(/\D/g,""),deps:$("nf-deps").value.replace(/\D/g,""),extra:$("nf-extra").value.trim()?num$($("nf-extra").value).toFixed(2):"",s3:$("nf-s3").value.trim()?String(Math.round(num$($("nf-s3").value))):""};
   const x={};
   NF_X.forEach(([st,flds])=>{if(!$("nfx-"+st).checked)return;const o={};flds.forEach(([id,k])=>{let v=$(id).value.trim();if(!v)return;
     if(k==="allow")v=String(parseInt(v.replace(/\D/g,""))||0);else if(k==="extra"||k==="xnyc")v=num$(v).toFixed(2);else if(k==="eit")v=String(num$(v));o[k]=v});x[st]=o});
@@ -2787,7 +2805,6 @@ $("netForm").addEventListener("submit",e=>{
   if(x.pa&&+x.pa.eit>5){$("netMsg").textContent="The local earned income tax is a percent, usually 0.5 to 4.";$("nfp-eit").focus();return}
   if(!f.fs){$("netMsg").textContent="Choose a filing status.";$("nf-fs").focus();return}
   if(!f.live){$("netMsg").textContent="Choose where you live.";$("nf-live").focus();return}
-  if(+f.dues>20){$("netMsg").textContent="Dues are a percent of gross, like 2 or 2.5.";$("nf-dues").focus();return}
   netSet(netFor,f);if(netFromTgl)ls(false,"pc-net","1");
   $("netModal").hidden=true;render();toast(netFromTgl?"Showing est. net pay":"Net pay factors saved");
 });
