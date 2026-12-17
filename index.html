@@ -1986,12 +1986,16 @@ function openTimePop(f){
   $("timePop").hidden=false;const h=$("tpH");h.focus();h.select();
 }
 function closeTimePop(){$("timePop").hidden=true;const b=tpF&&$("f-"+tpF+"-btn");tpF=null;if(b)b.focus({preventScroll:true})}
+var tpHWait;
 $("tpH").addEventListener("input",e=>{
   let v=e.target.value.replace(/\D/g,"");const max=milOn?23:12;
   if(v.length>2)v=v.slice(-1);if(+v>max||(!milOn&&v==="00"))v=v.slice(-1);
   e.target.value=v;
   const done=v.length===2||(milOn?+v>2:+v>1);
   if(v)tpGuessAp();
+  // A lone 1 (or 0–2 on military time) could still become 10–12: wait a second, then take it as the hour
+  clearTimeout(tpHWait);
+  if(!done&&v.length===1)tpHWait=setTimeout(()=>{const h=$("tpH");if(document.activeElement===h&&h.value===v){const m=$("tpM");m.focus();m.select();tpHint("Type the minutes")}},1000);
   if(done){const m=$("tpM");m.focus();m.select();tpHint("Type the minutes")}
 });
 $("tpM").addEventListener("input",e=>{let v=e.target.value.replace(/\D/g,"");if(v.length>2)v=v.slice(-1);if(+v>59)v=v.slice(-1);e.target.value=v});
