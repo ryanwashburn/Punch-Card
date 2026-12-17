@@ -1009,7 +1009,14 @@ textarea#copybox{width:100%;font-family:var(--mono);font-size:.72rem;min-height:
   <form class="addf" id="carForm" novalidate>
     <button type="button" class="tc-back" id="carBack">‹ Back to job title</button>
     <h2 id="carTitle">Car</h2>
-    <p>The vehicle you're using on this job, and a photo of its current insurance card.</p>
+    <p>Your car allowance, the vehicle you're using on this job, and a photo of its current insurance card.</p>
+    <div class="fld">
+      <label for="c-rate">Car allowance</label>
+      <div class="rateRow">
+        <div class="money"><span aria-hidden="true">$</span><input id="c-rate" inputmode="decimal" autocomplete="off" placeholder="0.00"></div>
+        <div class="perSw"><span class="lab on" id="c-lday">Daily</span><button type="button" class="crew-toggle" id="c-per" role="switch" aria-checked="false" aria-label="Weekly rate"><span class="sw" aria-hidden="true"></span></button><span class="lab" id="c-lweek">Weekly</span></div>
+      </div>
+    </div>
     <div class="fld"><label for="c-make">Make</label><input id="c-make" autocomplete="off" placeholder="Toyota"></div>
     <div class="fld"><label for="c-model">Model</label><input id="c-model" autocomplete="off" placeholder="Tacoma"></div>
     <div class="fld"><label for="c-color">Color</label><input id="c-color" autocomplete="off" placeholder="White"></div>
@@ -1251,6 +1258,8 @@ function filterEntry(e,scope,perms,map){
     if(k==="name"){o.name=e.name;return}
     if(k==="kit"){const r=permOf(perms,scope,"jrate"),iv=permOf(perms,scope,"jinv");if(r==="off"&&iv==="off")return;const kk={};
       if(r!=="off"){if(e.kit.rate!=null)kk.rate=e.kit.rate;if(e.kit.per)kk.per=e.kit.per}if(iv!=="off"&&e.kit.items)kk.items=e.kit.items;o.kit=kk;return}
+    if(k==="car"&&map!==EMP_FIELDS){const r=permOf(perms,scope,"jrate"),iv=permOf(perms,scope,"jinv");if(r==="off"&&iv==="off")return;const cc={};
+      Object.keys(e.car).forEach(x=>{if(x==="rate"||x==="per"){if(r!=="off")cc[x]=e.car[x]}else if(iv!=="off")cc[x]=e.car[x]});o.car=cc;return}
     let g=null;for(const x in map)if(map[x].includes(k))g=x;
     if(!g){if(map===EMP_FIELDS&&(k==="car"||k==="phone"||k==="pd"))return;o[k]=e[k];return}   // unlisted fields (like a project's) follow the item they're shown under
     if(permOf(perms,scope,g)!=="off")o[k]=e[k];
@@ -3330,7 +3339,7 @@ function kitSummary(k){
 }
 function carSummary(c){
   if(!c)return "";
-  return [[c.color,c.make,c.model].filter(Boolean).join(" "),[c.plateState,c.plate].filter(Boolean).join(" "),c.ins?"insurance on file":""].filter(Boolean).join(" · ");
+  return [c.rate?money(c.rate)+(c.per==="week"?"/week":"/day"):"",[c.color,c.make,c.model].filter(Boolean).join(" "),[c.plateState,c.plate].filter(Boolean).join(" "),c.ins?"insurance on file":""].filter(Boolean).join(" · ");
 }
 function updXBoxes(){
   const k=jobDraft.kit,c=jobDraft.car;
@@ -3441,6 +3450,7 @@ function showIns(){
 $("xCar").addEventListener("click",()=>{
   const c=jobDraft.car||{};
   ["make","model","color","plate"].forEach(k=>$("c-"+k).value=c[k]||"");$("c-state").value=c.plateState||"";
+  $("c-rate").value=c.rate||"";setCarPer(c.per==="week");
   carIns=clone(c.ins);showIns();$("c-upStatus").textContent="";
   const can=!!assetsNS;$("c-upl").hidden=!can;$("c-noupl").hidden=can;
   defaultChk("c");$("c-msg").textContent="";$("c-remove").hidden=!jobDraft.car;
@@ -3462,12 +3472,15 @@ $("c-file").addEventListener("change",async e=>{
     carIns={id:r.id,type:r.contentType,name:f.name};showIns();st.textContent="Uploaded. Tap Save car to keep it.";
   }catch(err){st.textContent=(err&&UP_ERR[err.code])||"The upload didn't go through. Try again in a moment."}
 });
+function setCarPer(week){$("c-per").setAttribute("aria-checked",String(week));$("c-lday").classList.toggle("on",!week);$("c-lweek").classList.toggle("on",week)}
+$("c-per").addEventListener("click",()=>{setCarPer($("c-per").getAttribute("aria-checked")!=="true");resetDocBtns("c")});
 $("carBack").addEventListener("click",()=>showView("addView"));
 $("c-remove").addEventListener("click",()=>{jobDraft.car=null;updXBoxes();showView("addView");toast("Car removed from this job title")});
 $("carForm").addEventListener("submit",e=>{
   e.preventDefault();
   const car={};["make","model","color","plate"].forEach(k=>{const v=$("c-"+k).value.trim();if(v)car[k]=v});
   if(car.plate)car.plate=car.plate.toUpperCase();
+  const cr=$("c-rate").value.trim();if(cr){car.rate=num$(cr).toFixed(2);car.per=$("c-per").getAttribute("aria-checked")==="true"?"week":"day"}
   if($("c-state").value)car.plateState=$("c-state").value;
   if(carIns)car.ins=clone(carIns);
   if(!Object.keys(car).length){$("c-msg").textContent="Fill in at least one detail about the car, or go back.";return}
@@ -3484,7 +3497,7 @@ function docCtx(){
 function curJobName(){const v=$("f-job").value;return v&&v.indexOf("__")!==0?v:((days[selected]||{}).job||"")}
 function kitFromForm(){const items=[];document.querySelectorAll("#invRows .inv-row").forEach(r=>{const it=r.querySelector(".inv-item").value.trim(),v=r.querySelector(".inv-val").value.trim();if(it||v)items.push({item:it,value:v?num$(v).toFixed(2):""})});
   const rate=$("k-rate").value.trim();return {rate:rate?num$(rate).toFixed(2):"",per:$("k-per").getAttribute("aria-checked")==="true"?"week":"day",items}}
-function carFromForm(){const c={};["make","model","color","plate"].forEach(k=>{const v=$("c-"+k).value.trim();if(v)c[k]=v});if(c.plate)c.plate=c.plate.toUpperCase();if($("c-state").value)c.plateState=$("c-state").value;if(carIns)c.ins=clone(carIns);return c}
+function carFromForm(){const c={};const cr=$("c-rate").value.trim();if(cr){c.rate=num$(cr).toFixed(2);c.per=$("c-per").getAttribute("aria-checked")==="true"?"week":"day"}["make","model","color","plate"].forEach(k=>{const v=$("c-"+k).value.trim();if(v)c[k]=v});if(c.plate)c.plate=c.plate.toUpperCase();if($("c-state").value)c.plateState=$("c-state").value;if(carIns)c.ins=clone(carIns);return c}
 function insSrc(ins){return String(ins.id).indexOf("loc_")===0?((tcDocs["tcins-"+ins.id]||{}).data||""):"/_blob/"+ins.id}
 async function srcToDataURL(src){if(/^data:/.test(src))return src;const b=await (await fetch(src)).blob();return await new Promise((ok,bad)=>{const r=new FileReader();r.onload=()=>ok(r.result);r.onerror=bad;r.readAsDataURL(b)})}
 async function makeDocPdf(kind){
@@ -3516,7 +3529,7 @@ async function makeDocPdf(kind){
   }else{
     const c=carFromForm(),q=W-2*M;
     field("Make",c.make,M,q/3);field("Model",c.model,M+q/3,q/3);field("Color",c.color,M+2*q/3,q/3);y+=40;
-    field("License plate",c.plate,M,q/3);field("Plate state",c.plateState,M+q/3,q/3);y+=50;
+    field("License plate",c.plate,M,q/3);field("Plate state",c.plateState,M+q/3,q/3);field("Car allowance",c.rate?money(c.rate)+(c.per==="week"?" per week":" per day"):"",M+2*q/3,q/3);y+=50;
     pdf.setFont("helvetica","bold");pdf.setFontSize(8);pdf.setTextColor(...mute);pdf.text("CURRENT INSURANCE",M,y);y+=10;
     if(c.ins&&/^image\//.test(c.ins.type||"")){
       try{const du=await srcToDataURL(insSrc(c.ins)),im=await new Promise((ok,bad)=>{const i=new Image();i.onload=()=>ok(i);i.onerror=bad;i.src=du});
