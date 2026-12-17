@@ -454,6 +454,23 @@ td.bad{color:var(--warn);font-weight:700}
 .modal-box button{appearance:none;border:0;background:var(--ink);color:var(--bg);font:inherit;font-weight:700;padding:12px;border-radius:4px;cursor:pointer}
 .grace-box{border-top-color:var(--go)}
 .rrf{display:flex;flex-direction:column;gap:5px}
+.netform{gap:12px;max-height:calc(100vh - 40px);overflow:auto}
+.netform select,.netform input{width:100%;font:inherit;font-size:1rem;font-weight:600;padding:9px 10px;border:1px solid var(--rule);border-radius:4px;background:var(--soft);color:var(--ink);box-sizing:border-box}
+.netform .money{display:flex;align-items:center;gap:4px;border:1px solid var(--rule);border-radius:4px;background:var(--soft);padding:0 10px}
+.netform .money input{border:0;background:transparent;padding-left:2px;padding-right:2px}
+.netform .money input:focus-visible{outline:none}
+.netform .money:focus-within{outline:2px solid var(--ok);outline-offset:1px}
+.nf-two{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.net-disc{margin:0;font-size:.85rem;line-height:1.45;color:var(--muted)}
+.net-disc b{color:var(--ink)}
+.net-note{margin:0;font-size:.82rem;color:var(--muted)}
+.net-note:empty{display:none}
+.netbox{margin-top:8px;text-align:right}
+.net-amt{font-family:var(--mono);font-weight:700;font-size:1.6rem;color:var(--ok)}
+.net-parts{font-size:.8rem;color:var(--muted);line-height:1.4}
+#weekGross{cursor:pointer}
+.calcbtn{display:inline-flex;align-items:center;gap:8px;align-self:flex-start;font:inherit;font-size:.92rem;font-weight:700;padding:9px 14px;border:1px solid var(--rule);border-radius:4px;background:var(--soft);color:var(--ink);cursor:pointer}
+.calcbtn small{font-weight:500;color:var(--muted)}
 .rrf>span:first-child{font-size:.66rem;font-weight:700;letter-spacing:.09em;text-transform:uppercase;color:var(--muted)}
 .rrbox input{width:100%;font:inherit;font-size:1.05rem;font-weight:600;padding:10px 12px;border:1px solid var(--rule);border-radius:4px;background:var(--soft);color:var(--ink);box-sizing:border-box}
 .rrbox .money input{border:0;background:transparent;padding-left:4px}
@@ -770,10 +787,11 @@ textarea#copybox{width:100%;font-family:var(--mono);font-size:.72rem;min-height:
         <div class="ot" id="ot" hidden></div>
       </div>
       <div class="gross">
-        <div class="sub">Week gross to date</div>
-        <div class="total" id="weekGross">—</div>
-        <button type="button" class="crew-toggle gross-tgl" id="grossBreak" role="switch" aria-checked="false"><span class="sw" aria-hidden="true"></span>Breakdown</button>
+        <div class="sub">Est. gross to date</div>
+        <div class="total" id="weekGross" role="button" tabindex="0" title="Tap to show the overtime breakdown">—</div>
         <div class="gross-note" id="grossNote"></div>
+        <button type="button" class="crew-toggle gross-tgl" id="netTgl" role="switch" aria-checked="false"><span class="sw" aria-hidden="true"></span>Est. net pay</button>
+        <div class="netbox" id="netBox" hidden><div class="sub">Est. net</div><div class="net-amt" id="netAmt">—</div><div class="net-parts" id="netParts"></div></div>
       </div>
     </div>
   </section>
@@ -1032,6 +1050,7 @@ textarea#copybox{width:100%;font-family:var(--mono);font-size:.72rem;min-height:
         <button type="button" class="crew-toggle" id="travToggle" role="switch" aria-checked="false"><span class="sw" aria-hidden="true"></span>Travel time</button>
         <button type="button" class="crew-toggle" id="milToggle" role="switch" aria-checked="false"><span class="sw" aria-hidden="true"></span>Military time</button>
         <button type="button" class="crew-toggle" id="decToggle" role="switch" aria-checked="false"><span class="sw" aria-hidden="true"></span>Decimal</button>
+    <button type="button" class="crew-toggle" id="grossShowTgl" role="switch" aria-checked="true"><span class="sw" aria-hidden="true"></span>Est. gross pay</button>
     <button type="button" id="tsetDone" class="g-yes">Done</button>
   </div>
 </div>
@@ -1044,6 +1063,23 @@ textarea#copybox{width:100%;font-family:var(--mono);font-size:.72rem;min-height:
     <p class="rrmsg" id="rrMsg" role="status"></p>
     <button type="submit" class="g-yes">Save rerate</button>
     <button type="button" class="g-no" id="rrCancel">Cancel</button>
+  </form>
+</div>
+<div class="modal" id="netModal" hidden role="dialog" aria-modal="true" aria-labelledby="netTitle">
+  <form class="modal-box grace-box netform" id="netForm" novalidate>
+    <h2 id="netTitle">Est. net pay</h2>
+    <p class="net-disc"><b>Punch Card isn't a tax advisor.</b> These are rough estimates for your personal use only, figured from the published federal and New York withholding tables. Your real paycheck will differ.</p>
+    <label class="rrf"><span>1 · Filing status</span><select id="nf-fs"><option value="">Choose one</option><option value="single">Single</option><option value="mfj">Married filing jointly</option><option value="hoh">Head of household</option><option value="mfs">Married filing separately</option></select></label>
+    <div class="nf-two"><label class="rrf"><span>2 · Where you live</span><select id="nf-live"><option value="">Choose one</option><option value="nyc">New York City</option><option value="ny">New York State, outside NYC</option><option value="nj">New Jersey</option><option value="other">Another state</option></select></label>
+    <label class="rrf"><span>Where you work</span><select id="nf-work"><option value="ny">New York</option><option value="nj">New Jersey</option><option value="other">Another state</option></select></label></div>
+    <div class="nf-two"><label class="rrf"><span>3 · Children under 17</span><input id="nf-kids" inputmode="numeric" placeholder="0" autocomplete="off"></label>
+    <label class="rrf"><span>Other dependents</span><input id="nf-deps" inputmode="numeric" placeholder="0" autocomplete="off"></label></div>
+    <label class="rrf"><span>Extra federal withholding per week (W-4 line 4c)</span><span class="money"><span aria-hidden="true">$</span><input id="nf-extra" inputmode="decimal" placeholder="0.00" autocomplete="off"></span></label>
+    <label class="rrf"><span>4 · Union work dues, % of gross</span><span class="money"><input id="nf-dues" inputmode="decimal" placeholder="0" autocomplete="off"><span aria-hidden="true">%</span></span></label>
+    <p class="net-note" id="netNote"></p>
+    <p class="rrmsg" id="netMsg" role="status"></p>
+    <button type="submit" class="g-yes" id="netSave">Show est. net pay</button>
+    <button type="button" class="g-no" id="netCancel">Cancel</button>
   </form>
 </div>
 <div class="modal" id="offModal" hidden role="alertdialog" aria-modal="true" aria-labelledby="offTitle" aria-describedby="offBody">
@@ -1630,7 +1666,9 @@ function render(){
   $("weekGross").textContent=got?"$"+gross.toLocaleString("en-US",{minimumFractionDigits:2,maximumFractionDigits:2}):"—";
   const gn=$("grossNote");gn.textContent="";
   // The multipliers show only with the Breakdown switch on
-  const showBreak=ls(true,"pc-gbreak")==="1";$("grossBreak").hidden=!got;$("grossBreak").setAttribute("aria-checked",String(showBreak));
+  const showBreak=ls(true,"pc-gbreak")==="1";
+  $("weekGross").closest(".gross").hidden=ls(true,"pc-gshow")==="0";
+  renderNet(got?gross:0,weekDays()[6]);
   if(got&&showBreak){const parts=Object.keys(hb).map(Number).sort((p,q)=>p-q).filter(m=>hb[m]>0.001).map(m=>m+"x "+(Math.round(hb[m]*100)/100));if(mealsTot)parts.push("meals $"+mealsTot.toFixed(2));
     const s=document.createElement("span");s.textContent=parts.join(" · ");gn.appendChild(s)}
   // Tap a note to go to the earliest day that's missing that information
@@ -2569,7 +2607,92 @@ $("tcSend").addEventListener("click",()=>{
   $("snd-msg").value="Hi,\n\nMy time card for the week ending "+m.weTxt+(m.proj?" on "+m.proj:"")+" is attached.\n\nThanks,\n"+(who||"");
   sndStatus("");resetSendBtn();p.hidden=false;p.scrollIntoView({behavior:"smooth",block:"nearest"});
 });
-$("grossBreak").addEventListener("click",()=>{ls(false,"pc-gbreak",ls(true,"pc-gbreak")==="1"?"0":"1");render()});
+// Tapping the gross shows or hides the overtime breakdown
+$("weekGross").addEventListener("click",()=>{ls(false,"pc-gbreak",ls(true,"pc-gbreak")==="1"?"0":"1");render()});
+$("weekGross").addEventListener("keydown",e=>{if(e.key==="Enter"||e.key===" "){e.preventDefault();$("weekGross").click()}});
+// ---------- Est. net pay: rough weekly withholding from published tables ----------
+// Federal: IRS Pub. 15-T Worksheet 1A, STANDARD annual schedules (2026, 2027). NY State: NYS-50-T-NYS weekly
+// exact calculation (2026, 2027). NYC: NYS-50-T-NYC (1/26). FICA 6.2% + 1.45%; NY SDI 0.5% up to $0.60/wk;
+// NY PFL 0.432% (2026) / 0.452% (2027). Year-to-date caps aren't applied.
+const FED_R=[0,.10,.12,.22,.24,.32,.35,.37];
+const FED={2026:{mfj:[[0,19300,44100,120100,230700,422850,531750,788000],[0,0,2480,11600,35932,82048,116896,206583.5]],
+  single:[[0,7500,19900,57900,113200,209275,263725,648100],[0,0,1240,5800,17966,41024,58448,192979.25]],
+  hoh:[[0,15550,33250,83000,121250,217300,271750,656150],[0,0,1770,7740,16155,39207,56631,191171]]},
+ 2027:{mfj:[[0,20300,45900,124350,238550,436950,549400,813950],[0,0,2560,11974,37098,84714,120698,213290.5]],
+  single:[[0,8000,20800,60025,117125,216325,272550,669375],[0,0,1280,5987,18549,42357,60349,199237.75]],
+  hoh:[[0,16325,34575,85975,125425,224625,280875,677675],[0,0,1825,7993,16672,40480,58480,197360]]}};
+const NYS_T=[0,163,225,267,1551,1862,2070,3032];
+const NYS={2026:{single:{t:NYS_T.concat([4142,5104]),r:[.039,.044,.0515,.054,.059,.0703,.0753,.064,.1144,.0735],b:[0,6.38,9.08,11.27,80.58,98.90,113.58,186.02,257.10,367.13],max:20722},
+  married:{t:NYS_T.concat([4068,6215,7177,20722]),r:[.039,.044,.0515,.054,.059,.0657,.0707,.0801,.064,.1349,.0735,.0765],b:[0,6.38,9.08,11.27,80.58,98.90,112.60,180.54,263.62,401.04,530.77,1526.33],max:41449}},
+ 2027:{single:{t:NYS_T.concat([4142,5104]),r:[.038,.043,.0505,.053,.058,.0694,.0744,.063,.1187,.0735],b:[0,6.21,8.87,11.00,79.02,97.04,111.52,183.02,252.98,367.13],max:20722},
+  married:{t:NYS_T.concat([4068,6215,7177,20722]),r:[.038,.043,.0505,.053,.058,.0647,.0697,.0792,.063,.1414,.0735,.0765],b:[0,6.21,8.87,11.00,79.02,97.04,110.54,177.52,259.56,394.83,530.75,1526.33],max:41449}}};
+const NYC_T={t:[0,154,167,288,481,1154],r:[.0205,.028,.0325,.0395,.0415,.0425],b:[0,3.15,3.54,7.46,15.06,43.00]};
+function bracket(x,T){let i=0;for(let j=0;j<T.t.length;j++)if(x>T.t[j])i=j;return T.b[i]+(x-T.t[i])*T.r[i]}
+function estNet(gross,f,year){
+  const y=FED[year]?year:(year<2026?2026:2027),fs=f.fs==="mfj"?"mfj":f.fs==="hoh"?"hoh":"single";
+  const kids=Math.max(0,parseInt(f.kids)||0),deps=Math.max(0,parseInt(f.deps)||0),ex=kids+deps;
+  const T=FED[y][fs];const adj=Math.max(0,gross*52-(fs==="mfj"?12900:8600));let i=0;T[0].forEach((a,j)=>{if(adj>=a)i=j});
+  let fed=(T[1][i]+(adj-T[0][i])*FED_R[i])/52-(kids*2200+deps*500)/52;fed=Math.max(0,fed)+(+f.extra||0);
+  const ss=gross*.062,med=gross*.0145;
+  let nys=null,nyc=null,sdi=0,pfl=0,stateNote="";
+  if(f.work==="ny"){const st=NYS[y][f.fs==="mfj"?"married":"single"],net=Math.max(0,gross-(f.fs==="mfj"?152.90:142.30)-19.25*ex);
+    nys=net>=st.max?net*52*.1045/52:bracket(net,st);sdi=Math.min(gross*.005,.6);pfl=gross*(y>=2027?.00452:.00432);
+    if(f.live==="nyc")nyc=bracket(Math.max(0,gross-(f.fs==="mfj"?105.75:96.15)-19.25*ex),NYC_T)}
+  else stateNote=(f.work==="nj"?"New Jersey":"Out-of-state")+" tax isn't estimated";
+  const dues=gross*(+f.dues||0)/100;
+  const parts=[["Federal",fed],["Soc. Sec. & Medicare",ss+med]];if(nys!=null)parts.push(["NY State",nys]);if(nyc!=null)parts.push(["NYC",nyc]);if(sdi||pfl)parts.push(["NY SDI & PFL",sdi+pfl]);if(dues)parts.push(["Dues",dues]);
+  const tot=parts.reduce((s,p)=>s+p[1],0);
+  return {net:Math.max(0,gross-tot),parts,stateNote,year:y};
+}
+// Answers are kept per employee, privately: on this device and in your own account (never in a shared admin's records)
+function netAll(){try{return JSON.parse(ls(true,"pc-netf")||"{}")}catch(e){return {}}}
+function netGet(n){return n?netAll()[n.toLowerCase()]||null:null}
+window.pcEstNet=estNet;
+var netSync=null;
+function netSet(n,f){const a=netAll();a[n.toLowerCase()]=f;ls(false,"pc-netf",JSON.stringify(a));if(netSync)netSync(a)}
+const $m=n=>"$"+n.toLocaleString("en-US",{minimumFractionDigits:2,maximumFractionDigits:2});
+function renderNet(gross,lastDay){
+  const tg=$("netTgl"),box=$("netBox"),vo=!!(share&&share.tier==="view");
+  const on=ls(true,"pc-net")==="1",f=netGet(curEmpName());
+  tg.hidden=vo;tg.setAttribute("aria-checked",String(on&&!!f));
+  box.hidden=vo||!on||!f||!gross;if(box.hidden)return;
+  const r=estNet(gross,f,lastDay.getFullYear());
+  $("netAmt").textContent=$m(r.net);
+  const np=$("netParts");np.textContent="";
+  r.parts.map(p=>p[0]+" "+$m(p[1])).concat(r.stateNote?[r.stateNote]:[]).forEach((s,i)=>{if(i)np.appendChild(document.createTextNode(" · "));const sp=document.createElement("span");sp.style.whiteSpace="nowrap";sp.textContent=s;np.appendChild(sp)});
+}
+let netFor=null,netFromTgl=false;
+function openNet(name,fromTgl){
+  if(!name){toast("Choose an employee first");return}
+  netFor=name;netFromTgl=!!fromTgl;const f=netGet(name)||{};
+  $("netTitle").textContent="Est. net pay for "+name;
+  $("nf-fs").value=f.fs||"";$("nf-live").value=f.live||"";$("nf-work").value=f.work||"ny";
+  $("nf-kids").value=f.kids||"";$("nf-deps").value=f.deps||"";$("nf-extra").value=f.extra||"";$("nf-dues").value=f.dues||"";
+  $("netNote").textContent="Your answers are saved under Est. net pay factors on "+name+"'s employee page, kept privately on this device and in your own account.";
+  $("netMsg").textContent="";$("netSave").textContent=fromTgl?"Show est. net pay":"Save";
+  $("netModal").hidden=false;setTimeout(()=>$("nf-fs").focus(),50);
+}
+function closeNet(){$("netModal").hidden=true;render()}
+$("netTgl").addEventListener("click",()=>{
+  if(share&&share.tier==="view")return;
+  if($("netTgl").getAttribute("aria-checked")==="true"){ls(false,"pc-net","0");render();return}
+  openNet(curEmpName(),true);
+});
+$("netCancel").addEventListener("click",closeNet);
+$("netModal").addEventListener("keydown",e=>{if(e.key==="Escape")closeNet()});
+$("netForm").addEventListener("submit",e=>{
+  e.preventDefault();
+  const f={fs:$("nf-fs").value,live:$("nf-live").value,work:$("nf-work").value,kids:$("nf-kids").value.replace(/\D/g,""),deps:$("nf-deps").value.replace(/\D/g,""),extra:$("nf-extra").value.trim()?num$($("nf-extra").value).toFixed(2):"",dues:$("nf-dues").value.trim()?String(num$($("nf-dues").value)):""};
+  if(!f.fs){$("netMsg").textContent="Choose a filing status.";$("nf-fs").focus();return}
+  if(!f.live){$("netMsg").textContent="Choose where you live.";$("nf-live").focus();return}
+  if(+f.dues>20){$("netMsg").textContent="Dues are a percent of gross, like 2 or 2.5.";$("nf-dues").focus();return}
+  netSet(netFor,f);if(netFromTgl)ls(false,"pc-net","1");
+  $("netModal").hidden=true;render();toast(netFromTgl?"Showing est. net pay":"Net pay factors saved");
+});
+// Show or hide the pay estimate (Time settings)
+function syncGrossShow(){const on=ls(true,"pc-gshow")!=="0";$("grossShowTgl").setAttribute("aria-checked",String(on));$("grossShowTgl").hidden=!!(share&&share.tier==="view")}
+$("grossShowTgl").addEventListener("click",()=>{if(share&&share.tier==="view")return;ls(false,"pc-gshow",ls(true,"pc-gshow")==="0"?"1":"0");syncGrossShow();render()});
+syncGrossShow();
 $("snd-cancel").addEventListener("click",()=>{$("sendPanel").hidden=true});
 ["snd-to","snd-sub","snd-msg"].forEach(id=>$(id).addEventListener("input",()=>{if(sendPdf)resetSendBtn()}));
 $("sheet").addEventListener("input",()=>{if(sendPdf)resetSendBtn()});
@@ -2756,6 +2879,12 @@ function openAdd(kind,editName){
   if(!(share&&share.tier==="admin")){$("addSave").hidden=ro;$("addCancel").textContent=ro?"Close":"Cancel"}
   if(ro){$("addTitle").textContent={emp:"Your details",job:"Your job",project:"The project"}[kind]||$("addTitle").textContent;$("addSub").textContent="Shared by "+share.adminName+". "+(share.tier==="view"?"View only: ask them to make changes.":"Ask them to change this.")}
   setupNameSearch(kind);
+  if(kind==="emp"&&!(share&&share.tier==="view")){const ss=$("add-ssn4"),fl=ss&&ss.closest(".fld");if(fl){
+    const b=document.createElement("button");b.type="button";b.className="calcbtn";b.id="add-netf";
+    const has=!!netGet(addEdit||"");b.innerHTML='<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5" y="2.5" width="14" height="19" rx="2"/><rect x="8" y="5.5" width="8" height="4" rx="1"/><path d="M8.5 13h.01M12 13h.01M15.5 13h.01M8.5 16.5h.01M12 16.5h.01M15.5 16.5h.01"/></svg><span>Est. net pay factors</span>';
+    if(has){const sm=document.createElement("small");sm.textContent="· saved";b.appendChild(sm)}
+    b.addEventListener("click",()=>{const n=$("add-name").value.trim()||addEdit;if(!n){$("addMsg").textContent="Enter the employee's name first.";$("add-name").focus();return}openNet(n,false)});
+    fl.insertAdjacentElement("afterend",b)}}
   $("pcView").hidden=true;$("addView").hidden=false;window.scrollTo(0,0);
   addSnap=addFormState();
   if(!ro&&!addEdit)setTimeout(()=>$("add-name").focus(),50);
@@ -3702,6 +3831,7 @@ if(!configured||typeof firebase==="undefined"){
   let unsub=null,unsubInv=null,unsubSent=null,unsubAppr=null,unsubProj=null;
   onlyView("signView");
   auth.onAuthStateChanged(u=>{
+    netSync=u?(a=>fsdb.collection("users").doc(u.uid).collection("days").doc("netf").set({f:JSON.stringify(a)}).catch(()=>{})):null;
     if(unsub){unsub();unsub=null}
     [unsubInv,unsubSent,unsubAppr,unsubProj].forEach(f=>{if(f)f()});unsubInv=unsubSent=unsubAppr=unsubProj=null;pendingIn={};drawApprBadge();
     store=null;assetsNS=null;
@@ -3767,6 +3897,8 @@ if(!configured||typeof firebase==="undefined"){
       }
       ls(false,"pc-tc",JSON.stringify(tcDocs));
       if(!$("tcView").hidden&&!$("sheet").contains(document.activeElement))fillTC();
+      const nfDoc=snap.docs.find(d=>d.id==="netf");
+      if(nfDoc){const v=nfDoc.data()||{},cur=ls(true,"pc-netf")||"{}";if(v.f&&v.f!==cur){ls(false,"pc-netf",v.f);render()}}
       const stDoc=snap.docs.find(d=>d.id==="settings");
       if(stDoc){
         const sd=stDoc.data();let ch=false;
