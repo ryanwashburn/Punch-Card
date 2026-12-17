@@ -1068,10 +1068,10 @@ textarea#copybox{width:100%;font-family:var(--mono);font-size:.72rem;min-height:
 <div class="modal" id="netModal" hidden role="dialog" aria-modal="true" aria-labelledby="netTitle">
   <form class="modal-box grace-box netform" id="netForm" novalidate>
     <h2 id="netTitle">Est. net pay</h2>
-    <p class="net-disc"><b>Punch Card isn't a tax advisor.</b> These are rough estimates for your personal use only, figured from the published federal and New York withholding tables. Your real paycheck will differ.</p>
+    <p class="net-disc"><b>Punch Card isn't a tax advisor.</b> These are rough estimates for your personal use only, figured from the published federal, New York, New Jersey, Pennsylvania and Connecticut withholding tables. Your real paycheck will differ.</p>
     <label class="rrf"><span>1 · Filing status</span><select id="nf-fs"><option value="">Choose one</option><option value="single">Single</option><option value="mfj">Married filing jointly</option><option value="hoh">Head of household</option><option value="mfs">Married filing separately</option></select></label>
-    <div class="nf-two"><label class="rrf"><span>2 · Where you live</span><select id="nf-live"><option value="">Choose one</option><option value="nyc">New York City</option><option value="ny">New York State, outside NYC</option><option value="nj">New Jersey</option><option value="other">Another state</option></select></label>
-    <label class="rrf"><span>Where you work</span><select id="nf-work"><option value="ny">New York</option><option value="nj">New Jersey</option><option value="other">Another state</option></select></label></div>
+    <div class="nf-two"><label class="rrf"><span>2 · Where you live</span><select id="nf-live"><option value="">Choose one</option><option value="nyc">New York City</option><option value="ny">New York State, outside NYC</option><option value="nj">New Jersey</option><option value="pa">Pennsylvania</option><option value="ct">Connecticut</option><option value="other">Another state</option></select></label>
+    <label class="rrf"><span>Where you work</span><select id="nf-work"><option value="ny">New York</option><option value="nj">New Jersey</option><option value="pa">Pennsylvania</option><option value="ct">Connecticut</option><option value="other">Another state</option></select></label></div>
     <div class="nf-two"><label class="rrf"><span>3 · Children under 17</span><input id="nf-kids" inputmode="numeric" placeholder="0" autocomplete="off"></label>
     <label class="rrf"><span>Other dependents</span><input id="nf-deps" inputmode="numeric" placeholder="0" autocomplete="off"></label></div>
     <label class="rrf"><span>Extra federal withholding per week (W-4 line 4c)</span><span class="money"><span aria-hidden="true">$</span><input id="nf-extra" inputmode="decimal" placeholder="0.00" autocomplete="off"></span></label>
@@ -2613,7 +2613,8 @@ $("weekGross").addEventListener("keydown",e=>{if(e.key==="Enter"||e.key===" "){e
 // ---------- Est. net pay: rough weekly withholding from published tables ----------
 // Federal: IRS Pub. 15-T Worksheet 1A, STANDARD annual schedules (2026, 2027). NY State: NYS-50-T-NYS weekly
 // exact calculation (2026, 2027). NYC: NYS-50-T-NYC (1/26). FICA 6.2% + 1.45%; NY SDI 0.5% up to $0.60/wk;
-// NY PFL 0.432% (2026) / 0.452% (2027). Year-to-date caps aren't applied.
+// NY PFL 0.432% (2026) / 0.452% (2027). NJ: NJ-WT weekly Rate A/B; TDI+FLI 0.19%+0.23% (2026), 0.24%+0.24% (2027).
+// PA: flat 3.07% + UC 0.07%. CT: TPG-211 (2026) + CT Paid Leave 0.5%. Year-to-date caps aren't applied.
 const FED_R=[0,.10,.12,.22,.24,.32,.35,.37];
 const FED={2026:{mfj:[[0,19300,44100,120100,230700,422850,531750,788000],[0,0,2480,11600,35932,82048,116896,206583.5]],
   single:[[0,7500,19900,57900,113200,209275,263725,648100],[0,0,1240,5800,17966,41024,58448,192979.25]],
@@ -2627,6 +2628,32 @@ const NYS={2026:{single:{t:NYS_T.concat([4142,5104]),r:[.039,.044,.0515,.054,.05
  2027:{single:{t:NYS_T.concat([4142,5104]),r:[.038,.043,.0505,.053,.058,.0694,.0744,.063,.1187,.0735],b:[0,6.21,8.87,11.00,79.02,97.04,111.52,183.02,252.98,367.13],max:20722},
   married:{t:NYS_T.concat([4068,6215,7177,20722]),r:[.038,.043,.0505,.053,.058,.0647,.0697,.0792,.063,.1414,.0735,.0765],b:[0,6.21,8.87,11.00,79.02,97.04,110.54,177.52,259.56,394.83,530.75,1526.33],max:41449}}};
 const NYC_T={t:[0,154,167,288,481,1154],r:[.0205,.028,.0325,.0395,.0415,.0425],b:[0,3.15,3.54,7.46,15.06,43.00]};
+// New Jersey: NJ-WT weekly percentage method (wages paid on or after 10/1/2020), $19.20 per allowance.
+// Rate A: single / married filing separately; Rate B: married filing jointly / head of household.
+const NJ_T={A:{t:[0,385,673,769,1442,9615,19231],b:[0,5.77,11.54,15.29,56.35,628.46,1580.38],r:[.015,.02,.039,.061,.07,.099,.118]},
+  B:{t:[0,385,962,1346,1538,2885,9615,19231],b:[0,5.77,17.31,27.69,35.19,117.31,588.46,1540.38],r:[.015,.02,.027,.039,.061,.07,.099,.118]}};
+// Connecticut: DRS TPG-211 (2026) withholding calculation rules, annualized. Codes: F single, C married filing jointly,
+// B head of household, A married filing separately. A few step tables are approximated by their endpoints.
+const CT={F:{ex:[15000,30000,44000],B:[[0,.02,0],[10000,.045,200],[50000,.055,2000],[100000,.06,4750],[200000,.065,10750],[250000,.069,14000],[500000,.0699,31250]],ab:[56500,5000,250]},
+  A:{ex:[12000,24000,35000],B:null,ab:[50250,2250,250]},
+  B:{ex:[19000,38000,44000],B:[[0,.02,0],[16000,.045,320],[80000,.055,3200],[160000,.06,7600],[320000,.065,17200],[400000,.069,22400],[800000,.0699,50000]],ab:[78500,2250,400]},
+  C:{ex:[24000,48000,56000],B:[[0,.02,0],[20000,.045,400],[100000,.055,4000],[200000,.06,9500],[400000,.065,21500],[500000,.069,28000],[1000000,.0699,62500]],ab:[100500,2250,500]}};
+CT.A.B=CT.F.B;
+function ctRecap(s,code){const st=(x,a,step,inc)=>inc*Math.ceil((x-a)/step);
+  if(code==="C"){if(s<=210000)return 0;if(s<=300000)return Math.min(500,st(s,210000,10000,50));if(s<=400000)return 500;if(s<=690000)return 500+st(s,400000,10000,180);if(s<=1000000)return 5900;return Math.min(6800,5900+st(s,1000000,10000,100))}
+  if(code==="B"){if(s<=168000)return 0;if(s<=240000)return Math.min(400,st(s,168000,8000,40));if(s<=320000)return 400;if(s<=552000)return 400+st(s,320000,8000,140);if(s<=800000)return 4600;return Math.min(5320,4600+st(s,800000,8000,80))}
+  if(s<=105000)return 0;if(s<=150000)return Math.min(250,st(s,105000,5000,25));if(s<=200000)return 250;if(s<=345000)return 250+st(s,200000,5000,90);if(s<=500000)return 2950;return Math.min(3400,2950+st(s,500000,5000,50))}
+function ctCredit(s,code){
+  // Code F and C exactly; B and A follow the same shape scaled to their own ranges
+  const F=[[15000,.75],[18800,.70],[22300,.35],[25000,.30],[26500,.15],[31300,.14],[33300,.10],[60000,.09],[64500,0]];
+  const C=[[24000,.75],[30000,.70],[33500,.35],[40000,.30],[41500,.15],[50000,.14],[52000,.10],[96000,.09],[100500,0]];
+  const scale={A:52500/64500,B:78500/100500}[code]||1,T=code==="C"||code==="B"?C:F,k=code==="A"?scale:code==="B"?scale:1;
+  if(s<T[0][0]*k)return 0;let d=0;for(const [a,v] of T)if(s>=a*k)d=v;return d}
+function ctTax(weekly,code){const s=weekly*52,c=CT[code];
+  const ex=s<=c.ex[1]?c.ex[0]:s>=c.ex[2]?0:c.ex[0]*(c.ex[2]-s)/(c.ex[2]-c.ex[1]);const ti=s-ex;if(ti<=0)return 0;
+  let init=0;for(const [a,r,base] of c.B)if(ti>a)init=base+(ti-a)*r;
+  const ab=s<=c.ab[0]?0:Math.min(c.ab[2],25*Math.ceil((s-c.ab[0])/c.ab[1]));
+  const tot=(init+ab+ctRecap(s,code))*(1-ctCredit(s,code));return Math.max(0,tot/52)}
 function bracket(x,T){let i=0;for(let j=0;j<T.t.length;j++)if(x>T.t[j])i=j;return T.b[i]+(x-T.t[i])*T.r[i]}
 function estNet(gross,f,year){
   const y=FED[year]?year:(year<2026?2026:2027),fs=f.fs==="mfj"?"mfj":f.fs==="hoh"?"hoh":"single";
@@ -2634,13 +2661,23 @@ function estNet(gross,f,year){
   const T=FED[y][fs];const adj=Math.max(0,gross*52-(fs==="mfj"?12900:8600));let i=0;T[0].forEach((a,j)=>{if(adj>=a)i=j});
   let fed=(T[1][i]+(adj-T[0][i])*FED_R[i])/52-(kids*2200+deps*500)/52;fed=Math.max(0,fed)+(+f.extra||0);
   const ss=gross*.062,med=gross*.0145;
-  let nys=null,nyc=null,sdi=0,pfl=0,stateNote="";
-  if(f.work==="ny"){const st=NYS[y][f.fs==="mfj"?"married":"single"],net=Math.max(0,gross-(f.fs==="mfj"?152.90:142.30)-19.25*ex);
-    nys=net>=st.max?net*52*.1045/52:bracket(net,st);sdi=Math.min(gross*.005,.6);pfl=gross*(y>=2027?.00452:.00432);
-    if(f.live==="nyc")nyc=bracket(Math.max(0,gross-(f.fs==="mfj"?105.75:96.15)-19.25*ex),NYC_T)}
-  else stateNote=(f.work==="nj"?"New Jersey":"Out-of-state")+" tax isn't estimated";
-  const dues=gross*(+f.dues||0)/100;
-  const parts=[["Federal",fed],["Soc. Sec. & Medicare",ss+med]];if(nys!=null)parts.push(["NY State",nys]);if(nyc!=null)parts.push(["NYC",nyc]);if(sdi||pfl)parts.push(["NY SDI & PFL",sdi+pfl]);if(dues)parts.push(["Dues",dues]);
+  const parts=[["Federal",fed],["Soc. Sec. & Medicare",ss+med]];let stateNote="";
+  const mj=f.fs==="mfj",njTax=()=>bracket(Math.max(0,gross-19.20*ex),NJ_T[mj||f.fs==="hoh"?"B":"A"]);
+  if(f.work==="ny"){const st=NYS[y][mj?"married":"single"],net=Math.max(0,gross-(mj?152.90:142.30)-19.25*ex);
+    parts.push(["NY State",net>=st.max?net*52*.1045/52:bracket(net,st)]);
+    if(f.live==="nyc")parts.push(["NYC",bracket(Math.max(0,gross-(mj?105.75:96.15)-19.25*ex),NYC_T)]);
+    parts.push(["NY SDI & PFL",Math.min(gross*.005,.6)+gross*(y>=2027?.00452:.00432)])}
+  else if(f.work==="nj"){
+    // Pennsylvania residents working in NJ are withheld PA tax under the reciprocal agreement
+    parts.push(f.live==="pa"?["PA State",gross*.0307]:["NJ State",njTax()]);
+    parts.push(["NJ TDI & FLI",gross*(y>=2027?.0048:.0042)])}
+  else if(f.work==="pa"){
+    // New Jersey residents working in PA are withheld NJ tax under the reciprocal agreement
+    parts.push(f.live==="nj"?["NJ State",njTax()]:["PA State",gross*.0307]);
+    parts.push(["PA UC",gross*.0007]);stateNote="PA local earned income tax isn't included"}
+  else if(f.work==="ct"){parts.push(["CT State",ctTax(gross,mj?"C":f.fs==="hoh"?"B":f.fs==="mfs"?"A":"F")]);parts.push(["CT Paid Leave",gross*.005])}
+  else stateNote="Out-of-state tax isn't estimated";
+  const dues=gross*(+f.dues||0)/100;if(dues)parts.push(["Dues",dues]);
   const tot=parts.reduce((s,p)=>s+p[1],0);
   return {net:Math.max(0,gross-tot),parts,stateNote,year:y};
 }
