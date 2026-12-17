@@ -481,7 +481,12 @@ td.bad{color:var(--warn);font-weight:700}
 .net-disc b{color:var(--ink)}
 .net-note{margin:0;font-size:.82rem;color:var(--muted)}
 .net-note:empty{display:none}
-.wk-counts{display:flex;flex-direction:column;align-items:flex-end;gap:4px;text-align:right;font-size:.9rem;color:var(--muted)}
+.weekcard .foot{display:grid;grid-template-columns:1fr auto;align-items:end}
+.wk-tot{text-align:right}
+.wk-tot .ot{justify-content:flex-end}
+.wk-counts{grid-column:1/-1;display:flex;flex-direction:column;align-items:center;gap:6px;text-align:center;font-size:.95rem;color:var(--muted);padding-top:10px;border-top:1px dashed var(--rule)}
+.wk-counts .wc-mp b{margin-right:10px}
+.wk-counts .wc-mp b:last-child{margin-right:0}
 .wk-counts b{color:var(--ink);font-family:var(--mono)}
 .wk-counts .wc-line span{white-space:nowrap}
 .paycard{padding:18px 20px}
@@ -849,7 +854,11 @@ textarea#copybox{width:100%;font-family:var(--mono);font-size:.72rem;min-height:
       </table>
     </div>
     <div class="foot">
-      <div>
+      <div class="wk-days">
+        <div class="sub">Days worked</div>
+        <div class="total" id="weekDays">0</div>
+      </div>
+      <div class="wk-tot">
         <div class="sub">Week total</div>
         <div class="total" id="weekTotal">0:00</div>
         <div class="ot" id="ot" hidden></div>
@@ -1778,7 +1787,9 @@ function render(){
   weekDays().forEach(dd=>{const k=key(dd),r=days[k]||{};ALLOW.forEach(a=>{if(r[a])alDays[a]++});if(r.in){const mp=mealPen(r,k);mpL+=mp.l;mpD+=mp.d}});
   {const wc=$("wkCounts");wc.textContent="";
     const line=(items)=>{const d=document.createElement("div");d.className="wc-line";items.forEach((it,i)=>{if(i)d.appendChild(document.createTextNode(" · "));const s=document.createElement("span");s.append(it[0]+" ");const b=document.createElement("b");b.textContent=it[1];s.appendChild(b);d.appendChild(s)});wc.appendChild(d)};
-    line(ALLOW.map(a=>[ALLOW_LABEL[a],String(alDays[a])]));line([["Meal pnlty L/D",mpL+" / "+mpD]]);}
+    line(ALLOW.map(a=>[ALLOW_LABEL[a],String(alDays[a])]));
+    const mp=document.createElement("div");mp.className="wc-line wc-mp";mp.append("Meal penalties ");[["L",mpL],["D",mpD]].forEach(([k,v])=>{mp.append(k+" ");const b=document.createElement("b");b.textContent=v;mp.appendChild(b)});wc.appendChild(mp);}
+  $("weekDays").textContent=String(daysWorked);
   // Allowances: Car, Kit, Cell and Per diem for each day their button is on, at the day's job title rate
   // (or the employee's default). Daily rates count per day; weekly rates a fifth per day, up to the week's rate.
   const AL_SRC={car:"car",kit:"kit",cell:"phone",pd:"pd"},alw={car:0,kit:0,cell:0,pd:0},wkSeen={};
