@@ -445,6 +445,8 @@ th:first-child,td:first-child{padding-left:14px} th:last-child,td:last-child{pad
 td{padding:11px 6px;border-top:1px solid var(--rule);font-family:var(--mono);font-size:.74rem;white-space:nowrap}
 td.d{font-family:var(--body);font-size:.88rem;font-weight:600}
 td.d small{display:block;font-weight:400;color:var(--muted);font-size:.72rem}
+.altags{display:inline-flex;gap:3px;margin-left:5px;vertical-align:1px}
+.altag{font-size:.6rem;font-weight:700;letter-spacing:.02em;line-height:1;padding:2px 4px;border-radius:3px;background:color-mix(in srgb,var(--ok) 16%,transparent);color:var(--ok)}
 td.lu{color:var(--lunch)}
 tr.ta td{background:color-mix(in srgb,var(--warn) 13%,var(--card))}
 tr.ta:not(.sel):not(.nrow) td:first-child{box-shadow:inset 3px 0 0 var(--warn)}
@@ -481,12 +483,11 @@ td.bad{color:var(--warn);font-weight:700}
 .net-disc b{color:var(--ink)}
 .net-note{margin:0;font-size:.82rem;color:var(--muted)}
 .net-note:empty{display:none}
-.weekcard .foot{display:grid;grid-template-columns:1fr auto;align-items:end}
+.weekcard .foot{display:grid;grid-template-columns:1fr auto;align-items:start}
 .wk-tot{text-align:right}
 .wk-tot .ot{justify-content:flex-end}
 .wk-counts{grid-column:1/-1;display:flex;flex-direction:column;align-items:center;gap:6px;text-align:center;font-size:.95rem;color:var(--muted);padding-top:10px;border-top:1px dashed var(--rule)}
-.wk-counts .wc-mp b{margin-right:10px}
-.wk-counts .wc-mp b:last-child{margin-right:0}
+.wk-counts .wc-mp .mpk{margin-left:12px}
 .wk-counts b{color:var(--ink);font-family:var(--mono)}
 .wk-counts .wc-line span{white-space:nowrap}
 .paycard{padding:18px 20px}
@@ -1759,15 +1760,18 @@ function render(){
       if(c[4]){td.colSpan=c[4];const w=document.createElement("span");w.className="dwk-in";c[1].split("").forEach(ch=>{const s=document.createElement("span");s.textContent=ch===" "?"\u00a0":ch;w.appendChild(s)});td.appendChild(w);tr.appendChild(td);return}
       td.textContent=c[1];
       if(c[1]==="—")td.classList.add("dim");
-      if(c[2]){const s=document.createElement("small");s.textContent=c[2];if(c[3]){const jb=document.createElement("span");jb.className="jb";jb.textContent=c[3];s.appendChild(jb)}td.appendChild(s)}
+      if(c[2]){const s=document.createElement("small");s.textContent=c[2];
+        // Car / Kit / Cell / Per diem sit beside the date as small tags, so the day stays one row
+        if(c[0]==="d"){const tags=ALLOW.filter(x=>r[x]);if(tags.length){const g=document.createElement("span");g.className="altags";tags.forEach(x=>{const q=document.createElement("span");q.className="altag";q.textContent={car:"Car",kit:"Kit",cell:"Cell",pd:"PD"}[x];q.title=ALLOW_LABEL[x];g.appendChild(q)});s.appendChild(g)}}
+        if(c[3]){const jb=document.createElement("span");jb.className="jb";jb.textContent=c[3];s.appendChild(jb)}td.appendChild(s)}
       tr.appendChild(td);
     });
     const pick=()=>{saveNote();selected=k;render();scrollToDay()};
     tr.addEventListener("click",pick);
     tr.addEventListener("keydown",e=>{if(e.key==="Enter"||e.key===" "){e.preventDefault();pick()}});
     tb.appendChild(tr);
-    const al=ALLOW.filter(x=>r[x]).map(x=>ALLOW_LABEL[x]);
-    if(r.note||al.length||vIn||travelTxt(r)){
+    const al=[];
+    if(r.note||vIn||travelTxt(r)){
       const nr=document.createElement("tr");nr.className="row nrow"+(k===selected?" sel":"")+(vIn?" ta":"");
       const td=document.createElement("td");td.colSpan=ovWeek?6:5;
       if(vIn){const sp=document.createElement("span");sp.className="tw";sp.textContent="Turnaround not met: "+(vIn.rest<0?"shifts overlap":fmtDur(vIn.rest)+" off")+", needs "+(vIn.need/60)+":00";td.appendChild(sp)}
@@ -1788,7 +1792,7 @@ function render(){
   {const wc=$("wkCounts");wc.textContent="";
     const line=(items)=>{const d=document.createElement("div");d.className="wc-line";items.forEach((it,i)=>{if(i)d.appendChild(document.createTextNode(" · "));const s=document.createElement("span");s.append(it[0]+" ");const b=document.createElement("b");b.textContent=it[1];s.appendChild(b);d.appendChild(s)});wc.appendChild(d)};
     line(ALLOW.map(a=>[ALLOW_LABEL[a],String(alDays[a])]));
-    const mp=document.createElement("div");mp.className="wc-line wc-mp";mp.append("Meal penalties ");[["L",mpL],["D",mpD]].forEach(([k,v])=>{mp.append(k+" ");const b=document.createElement("b");b.textContent=v;mp.appendChild(b)});wc.appendChild(mp);}
+    const mp=document.createElement("div");mp.className="wc-line wc-mp";mp.append("Meal penalties");[["L",mpL],["D",mpD]].forEach(([k,v])=>{const s=document.createElement("span");s.className="mpk";s.append(k+" ");const b=document.createElement("b");b.textContent=v;s.appendChild(b);mp.appendChild(s)});wc.appendChild(mp);}
   $("weekDays").textContent=String(daysWorked);
   // Allowances: Car, Kit, Cell and Per diem for each day their button is on, at the day's job title rate
   // (or the employee's default). Daily rates count per day; weekly rates a fifth per day, up to the week's rate.
