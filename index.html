@@ -169,6 +169,11 @@ button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-vis
 .xbox.set{border-style:solid;border-color:var(--ok)}
 .xbox.set .plus{background:var(--ok)}
 @media (max-width:420px){.xbox{padding:12px 8px}.xbox .xt{font-size:.92rem;gap:5px}.xbox .plus{width:20px;height:20px;font-size:.9rem}.xbox .xs{font-size:.74rem}}
+.perChk{display:flex;gap:8px;flex:none;align-self:stretch}
+.perChk label{min-height:44px;text-transform:none;letter-spacing:0;font-size:1rem;color:var(--ink);margin:0}
+.perChk label{display:inline-flex;align-items:center;gap:6px;padding:0 12px;border:1px solid var(--rule);border-radius:4px;background:var(--soft);font-weight:700;cursor:pointer}
+.perChk label:has(input:checked){border-color:var(--go);background:color-mix(in srgb,var(--go) 12%,var(--soft))}
+.perChk input{width:18px;height:18px;margin:0;accent-color:var(--go)}
 .rateRow{display:flex;gap:12px;align-items:center;flex-wrap:wrap}
 .money{display:flex;align-items:center;flex:1;min-width:140px;border:1px solid var(--rule);border-radius:4px;background:var(--soft);padding-left:12px}
 .money span{color:var(--muted);font-weight:700}
@@ -977,7 +982,7 @@ textarea#copybox{width:100%;font-family:var(--mono);font-size:.72rem;min-height:
       <label for="p-rate">Phone rental</label>
       <div class="rateRow">
         <div class="money"><span aria-hidden="true">$</span><input id="p-rate" inputmode="decimal" autocomplete="off" placeholder="0.00"></div>
-        <div class="perSw"><span class="lab on" id="p-lday">Daily</span><button type="button" class="crew-toggle" id="p-per" role="switch" aria-checked="false" aria-label="Weekly rate"><span class="sw" aria-hidden="true"></span></button><span class="lab" id="p-lweek">Weekly</span></div>
+        <div class="perChk" role="group" aria-label="Rate is"><label><input type="checkbox" id="p-cday" checked>Daily</label><label><input type="checkbox" id="p-cweek">Weekly</label><span id="p-per" hidden aria-checked="false"></span><span id="p-lday" hidden></span><span id="p-lweek" hidden></span></div>
       </div>
     </div>
     <div class="chkwrap"><label class="chk"><input type="checkbox" id="p-def"><span id="p-deflab">Save this to the employee's profile as the default</span></label><span class="hint" id="p-defhint"></span></div>
@@ -995,7 +1000,7 @@ textarea#copybox{width:100%;font-family:var(--mono);font-size:.72rem;min-height:
       <label for="k-rate">Kit rental total</label>
       <div class="rateRow">
         <div class="money"><span aria-hidden="true">$</span><input id="k-rate" inputmode="decimal" autocomplete="off" placeholder="0.00"></div>
-        <div class="perSw"><span class="lab on" id="k-lday">Daily</span><button type="button" class="crew-toggle" id="k-per" role="switch" aria-checked="false" aria-label="Weekly rate"><span class="sw" aria-hidden="true"></span></button><span class="lab" id="k-lweek">Weekly</span></div>
+        <div class="perChk" role="group" aria-label="Rate is"><label><input type="checkbox" id="k-cday" checked>Daily</label><label><input type="checkbox" id="k-cweek">Weekly</label><span id="k-per" hidden aria-checked="false"></span><span id="k-lday" hidden></span><span id="k-lweek" hidden></span></div>
       </div>
     </div>
     <div class="valbox"><span>Inventory replacement value</span><b id="invTotal">$0.00</b></div>
@@ -1021,7 +1026,7 @@ textarea#copybox{width:100%;font-family:var(--mono);font-size:.72rem;min-height:
       <label for="c-rate">Car allowance</label>
       <div class="rateRow">
         <div class="money"><span aria-hidden="true">$</span><input id="c-rate" inputmode="decimal" autocomplete="off" placeholder="0.00"></div>
-        <div class="perSw"><span class="lab on" id="c-lday">Daily</span><button type="button" class="crew-toggle" id="c-per" role="switch" aria-checked="false" aria-label="Weekly rate"><span class="sw" aria-hidden="true"></span></button><span class="lab" id="c-lweek">Weekly</span></div>
+        <div class="perChk" role="group" aria-label="Rate is"><label><input type="checkbox" id="c-cday" checked>Daily</label><label><input type="checkbox" id="c-cweek">Weekly</label><span id="c-per" hidden aria-checked="false"></span><span id="c-lday" hidden></span><span id="c-lweek" hidden></span></div>
       </div>
     </div>
     <div class="fld"><label for="c-make">Make</label><input id="c-make" autocomplete="off" placeholder="Toyota"></div>
@@ -3405,7 +3410,7 @@ function invRow(item,value){
   r.appendChild(a);r.appendChild(b);r.appendChild(x);return r;
 }
 function invTotal(){let t=0;document.querySelectorAll("#invRows .inv-val").forEach(i=>t+=num$(i.value));$("invTotal").textContent=money(t)}
-function setPer(week){$("k-per").setAttribute("aria-checked",String(week));$("k-lday").classList.toggle("on",!week);$("k-lweek").classList.toggle("on",week)}
+function setPer(week){$("k-per").setAttribute("aria-checked",String(week));$("k-cday").checked=!week;$("k-cweek").checked=!!week;$("k-lday").classList.toggle("on",!week);$("k-lweek").classList.toggle("on",week)}
 $("xKit").addEventListener("click",()=>{
   const k=jobDraft.kit||{};
   $("k-rate").value=k.rate||"";setPer(k.per==="week");
@@ -3414,7 +3419,11 @@ $("xKit").addEventListener("click",()=>{
   invTotal();defaultChk("k");$("k-msg").textContent="";$("k-remove").hidden=!jobDraft.kit;
   showView("kitView");
 });
-$("k-per").addEventListener("click",()=>setPer($("k-per").getAttribute("aria-checked")!=="true"));
+// Daily / Weekly: two checkboxes, exactly one checked
+[["k",w=>setPer(w)],["p",w=>setPhonePer(w)],["c",w=>{setCarPer(w);resetDocBtns("c")}]].forEach(([x,set])=>{
+  $(x+"-cday").addEventListener("change",e=>set(!e.target.checked));
+  $(x+"-cweek").addEventListener("change",e=>set(e.target.checked));
+});
 $("k-add").addEventListener("click",()=>{const r=invRow();$("invRows").appendChild(r);r.querySelector("input").focus()});
 $("kitBack").addEventListener("click",()=>showView("addView"));
 $("k-remove").addEventListener("click",()=>{jobDraft.kit=null;updXBoxes();showView("addView");toast("Kit removed from this job title")});
@@ -3448,14 +3457,14 @@ $("pdForm").addEventListener("submit",e=>{
   updXBoxes();showView("addView");toast("Per diem saved"+(def?" and set as "+curEmpName()+"'s default":""));
 });
 // Phone
-function setPhonePer(week){$("p-per").setAttribute("aria-checked",String(week));$("p-lday").classList.toggle("on",!week);$("p-lweek").classList.toggle("on",week)}
+function setPhonePer(week){$("p-per").setAttribute("aria-checked",String(week));$("p-cday").checked=!week;$("p-cweek").checked=!!week;$("p-lday").classList.toggle("on",!week);$("p-lweek").classList.toggle("on",week)}
 $("xPhone").addEventListener("click",()=>{
   const ph=jobDraft.phone||{};
   $("p-rate").value=ph.rate||"";setPhonePer(ph.per==="week");
   defaultChk("p");$("p-msg").textContent="";$("p-remove").hidden=!jobDraft.phone;
   showView("phoneView");setTimeout(()=>$("p-rate").focus(),50);
 });
-$("p-per").addEventListener("click",()=>setPhonePer($("p-per").getAttribute("aria-checked")!=="true"));
+
 $("phoneBack").addEventListener("click",()=>showView("addView"));
 $("p-remove").addEventListener("click",()=>{jobDraft.phone=null;updXBoxes();showView("addView");toast("Phone removed from this job title")});
 $("phoneForm").addEventListener("submit",e=>{
@@ -3509,8 +3518,8 @@ $("c-file").addEventListener("change",async e=>{
     carIns={id:r.id,type:r.contentType,name:f.name};showIns();st.textContent="Uploaded. Tap Save car to keep it.";
   }catch(err){st.textContent=(err&&UP_ERR[err.code])||"The upload didn't go through. Try again in a moment."}
 });
-function setCarPer(week){$("c-per").setAttribute("aria-checked",String(week));$("c-lday").classList.toggle("on",!week);$("c-lweek").classList.toggle("on",week)}
-$("c-per").addEventListener("click",()=>{setCarPer($("c-per").getAttribute("aria-checked")!=="true");resetDocBtns("c")});
+function setCarPer(week){$("c-per").setAttribute("aria-checked",String(week));$("c-cday").checked=!week;$("c-cweek").checked=!!week;$("c-lday").classList.toggle("on",!week);$("c-lweek").classList.toggle("on",week)}
+
 $("carBack").addEventListener("click",()=>showView("addView"));
 $("c-remove").addEventListener("click",()=>{jobDraft.car=null;updXBoxes();showView("addView");toast("Car removed from this job title")});
 $("carForm").addEventListener("submit",e=>{
