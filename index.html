@@ -465,6 +465,8 @@ td.bad{color:var(--warn);font-weight:700}
 .nf-states legend{padding:0;margin-bottom:8px;font-size:.66rem;font-weight:700;letter-spacing:.09em;text-transform:uppercase;color:var(--muted)}
 .nf-states legend small{text-transform:none;letter-spacing:0;font-weight:500;font-size:.8rem}
 .nf-chips{display:flex;gap:8px;flex-wrap:wrap}
+.nf-chk{display:flex;gap:8px;align-items:flex-start;font-size:.88rem;line-height:1.35}
+.nf-chk input{width:auto;margin-top:3px;accent-color:var(--go)}
 .nf-chips label{display:inline-flex;align-items:center;gap:6px;padding:7px 12px;border:1px solid var(--rule);border-radius:999px;background:var(--soft);font-weight:700;cursor:pointer}
 .nf-chips label:has(input:checked){border-color:var(--go);background:color-mix(in srgb,var(--go) 12%,var(--soft))}
 .nf-chips input{width:auto;margin:0;accent-color:var(--go)}
@@ -1102,7 +1104,8 @@ textarea#copybox{width:100%;font-family:var(--mono);font-size:.72rem;min-height:
       <div class="nf-bub" id="nfb-ny" hidden><span class="nf-tag">NY</span>
         <div class="nf-two"><label class="rrf"><span>Allowances (IT-2104)</span><input id="nfy-allow" inputmode="numeric" placeholder="Same as dependents" autocomplete="off"></label>
         <label class="rrf"><span>Extra NY State / week</span><span class="money"><span aria-hidden="true">$</span><input id="nfy-extra" inputmode="decimal" placeholder="0.00" autocomplete="off"></span></label></div>
-        <label class="rrf"><span>Extra NYC / week</span><span class="money"><span aria-hidden="true">$</span><input id="nfy-xnyc" inputmode="decimal" placeholder="0.00" autocomplete="off"></span></label></div>
+        <label class="rrf"><span>Extra NYC / week</span><span class="money"><span aria-hidden="true">$</span><input id="nfy-xnyc" inputmode="decimal" placeholder="0.00" autocomplete="off"></span></label>
+        <label class="chk nf-chk"><input type="checkbox" id="nfy-pflmax"><span>Paid family leave maxed out this year (shows $0 for NY WK PDLV on your stub)</span></label></div>
       <div class="nf-bub" id="nfb-nj" hidden><span class="nf-tag">NJ</span>
         <div class="nf-two"><label class="rrf"><span>Rate table (NJ-W4)</span><select id="nfj-table"><option value="">By filing status</option><option>A</option><option>B</option><option>C</option><option>D</option><option>E</option></select></label>
         <label class="rrf"><span>Allowances</span><input id="nfj-allow" inputmode="numeric" placeholder="Same as dependents" autocomplete="off"></label></div>
@@ -1704,12 +1707,13 @@ function render(){
   weekDays().forEach(dd=>{const k=key(dd),r=days[k]||{};if(!worked(r,k))return;nth++;const p=dayPay(r,k,nth);if(!p)return;
     if(p.missing){miss[p.missing]++;if(!firstMiss[p.missing])firstMiss[p.missing]=k;return}got++;gross+=p.pay;mealsTot+=p.meals;Object.keys(p.by).forEach(m=>{hb[m]=(hb[m]||0)+p.by[m]})});
   // Allowances: Car, Kit, Cell and Per diem for each day their button is on, at the day's job title rate
-  // (or the employee's default). Daily rates count per day; weekly rates once a week.
+  // (or the employee's default). Daily rates count per day; weekly rates a fifth per day, up to the week's rate.
   const AL_SRC={car:"car",kit:"kit",cell:"phone",pd:"pd"},alw={car:0,kit:0,cell:0,pd:0},wkSeen={};
   weekDays().forEach(dd=>{const k=key(dd),r=days[k]||{};
     const job=r.job?findEntry("job",r.job):null,emp=findEntry("emp",r.emp||curEmp||selfEmp),job2=job||(emp&&emp.defaultJob?findEntry("job",emp.defaultJob):null);
     ALLOW.forEach(a=>{if(!r[a])return;const s=(job2&&job2[AL_SRC[a]])||(emp&&emp[AL_SRC[a]]);const rt=s&&parseFloat(s.rate);if(!rt)return;
-      if(s.per==="week"){const id=a+"|"+(job2&&job2[AL_SRC[a]]?job2.name:"emp");if(wkSeen[id])return;wkSeen[id]=1}
+      // Weekly rates are paid a fifth per day the button is on, up to the full weekly amount (as payroll does)
+      if(s.per==="week"){const id=a+"|"+(job2&&job2[AL_SRC[a]]?job2.name:"emp"),used=wkSeen[id]||0,add=Math.min(rt/5,rt-used);if(add<=0)return;wkSeen[id]=used+add;alw[a]+=add;return}
       alw[a]+=rt})});
   const alTot=alw.car+alw.kit+alw.cell+alw.pd,wages=got?gross:0;
   gross=wages+alTot;
@@ -2726,12 +2730,12 @@ function estNet(gross,f,year){
   if(f.work==="ny"){
     parts.push(["NY State",nyTax()+num(NY.extra)]);
     if(f.live==="nyc")parts.push(["NYC",nycTax()]);
-    parts.push(["NY SDI & PFL",Math.min(gross*.005,.6)+gross*(y>=2027?.00452:.00432)])}
+    parts.push(["NY SDI & PFL",Math.min(gross*.005,.6)+(NY.pflmax?0:gross*(y>=2027?.00452:.00432))])}
   else if(f.work==="nj"){
     // Pennsylvania residents working in NJ are withheld PA tax under the reciprocal agreement
     parts.push(f.live==="pa"?["PA State",gross*.0307]:["NJ State",njTax()]);
     // A New York payroll keeps NY disability and family leave for New Yorkers working in NJ
-    if(nyRes)parts.push(["NY SDI & PFL",Math.min(gross*.005,.6)+gross*(y>=2027?.00452:.00432)]);else parts.push(["NJ TDI & FLI",gross*(y>=2027?.0048:.0042)])}
+    if(nyRes)parts.push(["NY SDI & PFL",Math.min(gross*.005,.6)+(NY.pflmax?0:gross*(y>=2027?.00452:.00432))]);else parts.push(["NJ TDI & FLI",gross*(y>=2027?.0048:.0042)])}
   else if(f.work==="pa"){
     // New Jersey residents working in PA are withheld NJ tax under the reciprocal agreement
     parts.push(f.live==="nj"?["NJ State",njTax()]:["PA State",gross*.0307]);
@@ -2778,6 +2782,7 @@ function openNet(name,fromTgl){
   $("nf-kids").value=f.kids||"";$("nf-deps").value=f.deps||"";$("nf-extra").value=f.extra||"";$("nf-s3").value=f.s3||"";
   const X=f.x||{};
   NF_X.forEach(([st,flds])=>{const on=!!X[st];$("nfx-"+st).checked=on;$("nfb-"+st).hidden=!on;flds.forEach(([id,k])=>{$(id).value=(X[st]||{})[k]||""})});
+  $("nfy-pflmax").checked=!!(X.ny&&X.ny.pflmax);
   $("netNote").textContent="Your answers are saved under Est. net pay factors on "+name+"'s employee page, kept privately on this device and in your own account.";
   $("netMsg").textContent="";$("netSave").textContent=fromTgl?"Show est. net pay":"Save";
   $("netModal").hidden=false;setTimeout(()=>$("nf-fs").focus(),50);
@@ -2801,6 +2806,7 @@ $("netForm").addEventListener("submit",e=>{
   const x={};
   NF_X.forEach(([st,flds])=>{if(!$("nfx-"+st).checked)return;const o={};flds.forEach(([id,k])=>{let v=$(id).value.trim();if(!v)return;
     if(k==="allow")v=String(parseInt(v.replace(/\D/g,""))||0);else if(k==="extra"||k==="xnyc")v=num$(v).toFixed(2);else if(k==="eit")v=String(num$(v));o[k]=v});x[st]=o});
+  if(x.ny&&$("nfy-pflmax").checked)x.ny.pflmax="1";
   if(Object.keys(x).length)f.x=x;
   if(x.pa&&+x.pa.eit>5){$("netMsg").textContent="The local earned income tax is a percent, usually 0.5 to 4.";$("nfp-eit").focus();return}
   if(!f.fs){$("netMsg").textContent="Choose a filing status.";$("nf-fs").focus();return}
