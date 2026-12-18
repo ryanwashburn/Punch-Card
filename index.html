@@ -869,7 +869,7 @@ textarea#copybox{width:100%;font-family:var(--mono);font-size:.72rem;min-height:
   </section>
 
   <section class="card paycard" id="payCard" aria-label="Paycheck estimate">
-    <div class="pay-head"><h2 class="pay-title">Paycheck est.</h2><button type="button" class="crew-toggle" id="payTgl" role="switch" aria-checked="false" aria-label="Show paycheck estimate"><span class="sw" aria-hidden="true"></span></button></div>
+    <div class="pay-head"><h2 class="pay-title">PAYCHECK ESTIMATE</h2><button type="button" class="crew-toggle" id="payTgl" role="switch" aria-checked="false" aria-label="Show paycheck estimate"><span class="sw" aria-hidden="true"></span></button></div>
     <div class="pay-body" id="payBody" hidden>
       <div class="pay-row"><span class="sub">Est. gross to date</span><b class="pay-big" id="weekGross">—</b></div>
       <table class="pay-tbl" id="payEarn" aria-label="Earnings"></table>
@@ -2613,7 +2613,7 @@ function scrollToDay(){const el=document.querySelector("#pcView .slip-day");if(e
 // with that card's top just below the screen edge. Only momentum after the finger lifts is caught; flick again to go on.
 (function(){
   let touching=false,armed=false,startY=0,lastY=window.scrollY,lastT=performance.now(),vel=0,anim=null;
-  const marks=()=>{if($("pcView").hidden)return [];return ["#pcView .slip-day","#pcView .weekcard"].map(s=>{const el=document.querySelector(s);return el?Math.max(0,el.getBoundingClientRect().top+window.scrollY-10):null}).filter(m=>m!=null).sort((a,b)=>a-b)};
+  const marks=()=>{if($("pcView").hidden)return [];return ["#pcView .slip-day","#pcView .weekcard","#pcView .paycard"].map(s=>{const el=document.querySelector(s);return el?Math.max(0,el.getBoundingClientRect().top+window.scrollY-10):null}).filter(m=>m!=null).sort((a,b)=>a-b)};
   const h=document.documentElement,b=document.body;
   const lock=on=>{h.style.overflow=b.style.overflow=on?"hidden":""};
   const finish=()=>{if(anim){cancelAnimationFrame(anim.raf);anim=null}lock(false);lastY=window.scrollY};
