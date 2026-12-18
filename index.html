@@ -453,7 +453,7 @@ th:first-child,td:first-child{padding-left:14px} th:last-child,td:last-child{pad
 td{padding:11px 6px;border-top:1px solid var(--rule);font-family:var(--mono);font-size:.74rem;white-space:nowrap}
 td.d{font-family:var(--body);font-size:.88rem;font-weight:600}
 td.d small{display:block;font-weight:400;color:var(--muted);font-size:.72rem}
-.weekcard td{padding-top:5px;padding-bottom:5px;line-height:1.25}
+.weekcard tr.nw td{padding-top:5px;padding-bottom:5px;line-height:1.25}
 .weekcard td.d small{display:inline;margin-left:6px}
 .weekcard td.d .d2{display:flex;align-items:center;gap:5px;max-width:10.5em;font-weight:400;font-size:.72rem;margin-top:1px}
 .weekcard td.d .d2 .altags{margin-left:0;flex:none}
@@ -1786,7 +1786,7 @@ function render(){
     const k=key(dd),r=days[k]||{},w=worked(r,k);total+=w;
     const tr=document.createElement("tr");
     const vIn=taInto(k),vOut=turnaround(k);
-    tr.className="row"+(k===selected?" sel":"")+(vIn?" ta":"");
+    tr.className="row"+(k===selected?" sel":"")+(vIn?" ta":"")+(r.in||r.dtype?"":" nw");
     tr.tabIndex=0;
     const lunchTxt=r.lo?(fmt12(r.lo)+"–"+(r.li?fmt12(r.li):"…")):"";
     const cells=[
