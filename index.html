@@ -508,32 +508,51 @@ td.bad{color:var(--warn);font-weight:700}
 .pay-setup{align-self:flex-start}
 .pay-stub{font:inherit;font-weight:700;padding:12px;border:1.5px solid var(--go);border-radius:6px;background:var(--go);color:var(--go-ink);cursor:pointer}
 .pay-disc{margin:0;font-size:.76rem;color:var(--muted);text-align:center}
-/* Mock paystub: laid out like a crew pay stub, marked as an estimate */
+/* Mock paystub: follows the layout of a crew pay stub, clearly marked as an estimate */
 #stubView{padding-bottom:30px}
-.stub{position:relative;background:#fff;color:#111;max-width:860px;margin:0 auto;padding:18px;font:12px/1.35 Helvetica,Arial,sans-serif;border-radius:4px;overflow:hidden}
-.stub-wm{position:absolute;inset:0;display:grid;place-items:center;pointer-events:none;font:800 64px/1 Helvetica,Arial,sans-serif;color:rgba(28,63,148,.08);transform:rotate(-24deg);white-space:nowrap}
-.stub-band{background:#1c3f94;color:#fff;font-weight:700;letter-spacing:.06em;text-align:center;padding:6px;margin:-18px -18px 14px;font-size:12px}
-.stub-grid{display:grid;grid-template-columns:1.2fr 1fr 1fr;border:1px solid #111}
-.stub-grid>div{padding:8px;border-right:1px solid #111}
-.stub-grid>div:last-child{border-right:0}
-.stub h3{margin:0 0 4px;font-size:13px}
-.stub .kv{display:grid;grid-template-columns:auto 1fr;gap:1px 8px}
-.stub .kv span:nth-child(odd){color:#444}
-.stub .kv span:nth-child(even){text-align:right;font-weight:600}
-.stub-main{display:grid;grid-template-columns:1fr 1fr;border:1px solid #111;border-top:0;min-height:240px}
-.stub-main>div{padding:6px 8px}
-.stub-main>div:first-child{border-right:1px solid #111}
-.stub table{width:100%;border-collapse:collapse}
-.stub th{text-align:left;font-weight:700;border-bottom:1px solid #111;padding:2px 4px}
-.stub td{padding:2px 4px}
-.stub th.r,.stub td.r{text-align:right;font-variant-numeric:tabular-nums}
-.stub-tot{border:1px solid #111;border-top:0}
-.stub-tot td{font-weight:700}
-.stub-foot{margin-top:10px;font-size:11px;color:#444}
-.stub-tot-m{display:none;border:1px solid #111;border-top:0;padding:8px}
-.stub-tot-m .kv span:nth-last-child(-n+2){font-size:1.15em;font-weight:800;color:#111}
-.stub-occ{margin-top:10px;color:#444}
-@media (max-width:640px){.stub{font-size:10.5px;padding:12px}.stub-band{margin:-12px -12px 12px}.stub-grid{grid-template-columns:1fr}.stub-grid>div{border-right:0;border-bottom:1px solid #111}.stub-grid>div:last-child{border-bottom:0}.stub-main{grid-template-columns:1fr}.stub-main>div:first-child{border-right:0;border-bottom:1px solid #111}.stub-tot{display:none}.stub-tot-m{display:block}.stub-wm{font-size:40px}}
+.stub{max-width:900px;margin:0 auto}
+.sb-scale{position:relative;overflow:hidden}
+.sb{position:relative;width:880px;transform-origin:top left;background:#fff;color:#111;padding:16px 14px 14px;font:11px/1.3 "Arial Narrow","Helvetica Neue",Arial,sans-serif;font-stretch:condensed;box-sizing:border-box;border-radius:3px}
+.sb *{box-sizing:border-box}
+.sb-wm{position:absolute;inset:0;display:grid;place-items:center;pointer-events:none;font:800 120px/1 Helvetica,Arial,sans-serif;color:rgba(28,63,148,.07);transform:rotate(-22deg)}
+.sb-band{background:#1c3f94;color:#fff;font-weight:700;letter-spacing:.08em;text-align:center;padding:5px;margin:-16px -14px 12px;font-size:11px}
+.sb-row{display:grid;border:1px solid #111;border-top:0}
+.sb-r1{border-top:1px solid #111;grid-template-columns:292px 1fr 210px}
+.sb-r2{grid-template-columns:292px 1fr 210px}
+.sb-r2 .sb-box:first-child{grid-column:1/3}
+.sb-r3{grid-template-columns:1fr 400px;min-height:26px}
+.sb-box{padding:5px 7px;border-right:1px solid #111}
+.sb-box:last-child{border-right:0}
+.sb-co{display:flex;flex-direction:column;gap:1px}
+.sb-co-n{font:900 20px/1.1 Helvetica,Arial,sans-serif;letter-spacing:.04em;margin-bottom:4px}
+.sb-co-f{margin-top:auto;font-size:9.5px;color:#444}
+.sb-emp{display:flex;flex-direction:column;gap:22px}
+.sb-emp-t{display:flex;justify-content:space-between;gap:10px}
+.sb-emp-t b{font-weight:700}
+.sb-addr{display:grid;grid-template-columns:1fr 1fr}
+.sb-l{color:#111;font-weight:700}
+.sb-lv{display:grid;grid-template-columns:auto 1fr;gap:0 6px}
+.sb-lv .sb-v{text-align:right}
+.sb-pp{text-align:center;font-weight:700;margin-top:4px;border-top:1px solid #111;padding-top:2px}
+.sb-se{display:flex;justify-content:space-between;font-weight:700}
+.sb-er .sb-lv .sb-v{text-align:left}
+.sb-pt{display:flex;gap:10px;margin-top:6px}
+.sb-twt{width:100%;border-collapse:collapse}
+.sb .sb-twt th,.sb .sb-twt td{text-align:center;padding:1px 2px;font:inherit;font-weight:700;color:#111;text-transform:none;letter-spacing:0;border:0}
+.sb .sb-twt td{font-weight:400}
+.sb .sb-twt th:first-child,.sb .sb-twt td:first-child{text-align:left}
+.sb-main{grid-template-columns:1fr 1fr;min-height:380px}
+.sb-earn{display:flex;flex-direction:column}
+.sb-union{margin-top:auto;padding-top:10px}
+.sb-union .sb-lv .sb-v{text-align:left}
+.sb table{border-collapse:collapse;width:100%}
+.sb .sb-main th,.sb .sb-tot th{text-align:left;font:inherit;font-weight:700;color:#111;text-transform:none;letter-spacing:0;padding:1px 3px;border:0}
+.sb .sb-main td,.sb .sb-tot td{font:inherit;color:#111;padding:0 3px;border:0;font-variant-numeric:tabular-nums}
+.sb .r,.sb .sb-main th.r,.sb .sb-tot th.r{text-align:right}
+.sb-tot{border:1px solid #111;border-top:0}
+.sb .sb-tot tr:first-child th{border-bottom:1px solid #111}
+.sb .sb-tot td{font-weight:700}
+.sb-ui{border:1px solid #111;border-top:0;padding:3px 7px;font-size:10px}
 .netbox{margin-top:8px;text-align:right}
 .net-row{display:flex;justify-content:flex-end;align-items:center;gap:8px}
 .net-row .gross-tgl{margin:0}
@@ -2889,42 +2908,62 @@ const NF_X=[["ny",[["nfy-allow","allow"],["nfy-extra","extra"],["nfy-xnyc","xnyc
 NF_X.forEach(([st])=>$("nfx-"+st).addEventListener("change",e=>{$("nfb-"+st).hidden=!e.target.checked;if(e.target.checked){const f=$("nfb-"+st).querySelector("input,select");setTimeout(()=>f&&f.focus(),30)}}));
 function closeNet(){$("netModal").hidden=true;render()}
 function openStub(){
-  const P=payWk;if(!P)return;const C=payCalc()||{ded:[]},el=$("stubSheet");el.textContent="";
+  const P=payWk;if(!P)return;const C=payCalc()||{ded:[]},f=C.f||{},el=$("stubSheet");el.textContent="";
   const wd=P.wd,fmt=d=>(d.getMonth()+1+"").padStart(2,"0")+"/"+(d.getDate()+"").padStart(2,"0")+"/"+String(d.getFullYear()).slice(2);
-  const r0=wd.map(d=>days[key(d)]||{}).filter(r=>r.project).pop()||{},pE=findEntry("project",r0.project)||{},job=wd.map(d=>days[key(d)]||{}).filter(r=>r.job).pop();
-  const ST={ny:"NY",nyc:"NY",nj:"NJ",pa:"PA",ct:"CT",other:"—"},f=C.f||{};
-  const mk=(tag,cls,txt)=>{const e=document.createElement(tag);if(cls)e.className=cls;if(txt!=null)e.textContent=txt;return e};
-  const kv=(pairs)=>{const d=mk("div","kv");pairs.forEach(([a,b])=>{d.appendChild(mk("span",null,a));d.appendChild(mk("span",null,b||"—"))});return d};
-  el.appendChild(mk("div","stub-wm","ESTIMATE"));
-  el.appendChild(mk("div","stub-band","PAYCHECK ESTIMATE · NOT A PAY STUB · MADE WITH PUNCH CARD"));
-  const g=mk("div","stub-grid");
-  const a=mk("div");a.appendChild(mk("h3",null,curEmpName()||"Employee"));a.appendChild(kv([["Production",r0.project],["Employer",pE.prodco||pE.prod],["Occupation",job&&job.job?job.job.toUpperCase():""],["Union","Local 52"]]));g.appendChild(a);
-  const b=mk("div");b.appendChild(mk("h3",null,"Pay period"));b.appendChild(kv([["Start",fmt(wd[0])],["End",fmt(wd[6])],["Work days",String(P.daysWorked)],["Res / Work state",(ST[f.live]||"—")+" / "+(ST[f.work]||"—")]]));g.appendChild(b);
-  const c=mk("div");c.appendChild(mk("h3",null,"Tax W/H"));c.appendChild(kv([["Fed status",{single:"S",mfj:"M",hoh:"HH",mfs:"MS"}[f.fs]||"—"],["Fed W/H",f.s3?f.s3:(f.kids||f.deps?String((+f.kids||0)*2200+(+f.deps||0)*500):"")],["Contract",pE.contract?pE.contract.split(" (")[0]:""]]));g.appendChild(c);
-  el.appendChild(g);
-  const main=mk("div","stub-main");
-  const et=mk("table");et.innerHTML='<thead><tr><th>Desc</th><th class="r">Rate</th><th class="r">Hours</th><th class="r">Amount</th></tr></thead>';const eb=mk("tbody");
+  const recs=wd.map(d=>days[key(d)]||{}),r0=recs.filter(r=>r.project).pop()||{},pE=findEntry("project",r0.project)||{},jobN=(recs.filter(r=>r.job).pop()||{}).job||"";
+  const empE=findEntry("emp",curEmpName())||{};
+  const ST={ny:"NY",nyc:"NY",nj:"NJ",pa:"PA",ct:"CT",other:""},X=f.x||{};
+  const nm=v=>v==null||v===""?"":(+v).toLocaleString("en-US",{minimumFractionDigits:2,maximumFractionDigits:2});
+  const h=(tag,cls,txt)=>{const e=document.createElement(tag);if(cls)e.className=cls;if(txt!=null)e.textContent=txt;return e};
+  const lv=(box,pairs)=>{const g=h("div","sb-lv");pairs.forEach(([a,b])=>{g.appendChild(h("span","sb-l",a));g.appendChild(h("span","sb-v",b||""))});box.appendChild(g);return g};
+  const wrap=h("div","sb-scale"),S=h("div","sb");wrap.appendChild(S);el.appendChild(wrap);
+  S.appendChild(h("div","sb-wm","ESTIMATE"));
+  S.appendChild(h("div","sb-band","PAYCHECK ESTIMATE  ·  NOT A PAY STUB  ·  BUILT FROM YOUR PUNCH CARD ENTRIES"));
+  // Row 1: who made it · employee · check and pay period
+  const r1=h("div","sb-row sb-r1");
+  const a=h("div","sb-box sb-co");a.appendChild(h("div","sb-co-n","PUNCH CARD"));a.appendChild(h("div",null,"Paycheck estimate"));a.appendChild(h("div",null,"For your personal use only"));a.appendChild(h("div","sb-co-f","Estimate · not issued by any payroll company"));r1.appendChild(a);
+  const b=h("div","sb-box sb-emp");const bt=h("div","sb-emp-t");bt.appendChild(h("b",null,(curEmpName()||"").toUpperCase()));bt.appendChild(h("span",null,"SSN:  ***-**-"+(empE.ssn4||"····")));b.appendChild(bt);
+  const ad=h("div","sb-addr");ad.appendChild(h("span","sb-l","Mailing Address"));ad.appendChild(h("span","sb-l","W-2/1099 Address"));b.appendChild(ad);r1.appendChild(b);
+  const c=h("div","sb-box sb-chk");lv(c,[["Check No:","ESTIMATE"],["Check Date:","—"],["Batch:",""],["Ref / Inv:",""]]);
+  c.appendChild(h("div","sb-pp","PAY PERIOD"));const pp=h("div","sb-se");pp.appendChild(h("span",null,"Start: "+fmt(wd[0])));pp.appendChild(h("span",null,"End: "+fmt(wd[6])));c.appendChild(pp);
+  lv(c,[["Tax / Work Days:",P.daysWorked+" / "+P.daysWorked],["Res / Work State:",(ST[f.live]||"—")+" / "+(ST[f.work]||"—")],["Pens Hrs / Days:",(Math.round(P.hours*10)/10).toFixed(1)+" / 0"]]);r1.appendChild(c);
+  S.appendChild(r1);
+  // Row 2: employer · (blank) · Tax WH grid
+  const r2=h("div","sb-row sb-r2");
+  const e2=h("div","sb-box sb-er");lv(e2,[["Client Labor",""],["Employer:",(pE.prodco||pE.prod||"").toUpperCase()]]);const pt=h("div","sb-pt");pt.appendChild(h("span","sb-l","Prod Title:"));pt.appendChild(h("span","sb-v",(r0.project||"").toUpperCase()));e2.appendChild(pt);r2.appendChild(e2);
+  const tw=h("div","sb-box sb-tw");const tt=h("table","sb-twt");
+  const FS={single:"S",mfj:"M",hoh:"HH",mfs:"MS"}[f.fs]||"",fedWH=f.s3?f.s3:(f.kids||f.deps?String((+f.kids||0)*2200+(+f.deps||0)*500):"");
+  const resA=(X[f.live==="nyc"?"ny":f.live]||{}).allow,wkX=X[f.work]||{},wkS=f.work==="nj"&&wkX.table?wkX.table:FS;
+  [["Tax WH","Fed","Res","Work"],["Status",FS,FS,wkS],["W/H",fedWH,(resA||"0")+"/0",(wkX.allow||"0")+"/0"]].forEach((row,i)=>{const tr=h("tr");row.forEach((v,j)=>tr.appendChild(h(i===0||j===0?"th":"td",null,v)));tt.appendChild(tr)});
+  tw.appendChild(tt);r2.appendChild(tw);S.appendChild(r2);
+  // Row 3: comments · payroll note
+  const r3=h("div","sb-row sb-r3");const cm=h("div","sb-box");cm.appendChild(h("span","sb-l","Comments:"));r3.appendChild(cm);const pn=h("div","sb-box");pn.appendChild(h("span","sb-l","Payroll Note:"));pn.appendChild(h("span",null,"  Estimate"));r3.appendChild(pn);S.appendChild(r3);
+  // Main: earnings · taxes and deductions
+  const mn=h("div","sb-row sb-main");
+  const L=h("div","sb-box sb-earn");const et=h("table");const eh=h("tr");[["Desc",""],["Rate: Hourly",""],["Hours","r"],["Amount","r"]].forEach(([x,cl])=>eh.appendChild(h("th",cl,x)));et.appendChild(eh);
+  const er=(d,rt,hr,amt)=>{const tr=h("tr");[d,rt,hr,amt].forEach((v,i)=>tr.appendChild(h("td",i>0?"r":null,v)));et.appendChild(tr)};
   const CODE={1:"REG",1.5:"O.T.",2:"DOUBLE",2.5:"2.5X",3:"3.0X"};
-  const er=(d,rt,h,amt)=>{const tr=mk("tr");[d,rt,h,amt].forEach((v,i)=>tr.appendChild(mk("td",i?"r":null,v)));eb.appendChild(tr)};
-  if(P.meals)er("MEAL P","","",P.meals.toFixed(2));
-  P.earn.forEach(e=>er(CODE[e.m]||e.m+"X",(e.rate*e.m).toFixed(4),(Math.round(e.h*10)/10).toFixed(1),e.amt.toLocaleString("en-US",{minimumFractionDigits:2,maximumFractionDigits:2})));
-  [["kit","RENTNT"],["car","AUTO"],["cell","CELL"],["pd","DIEM"]].forEach(([k,cd])=>{if(P.alw[k])er(cd,"","",P.alw[k].toFixed(2))});
-  et.appendChild(eb);const e1=mk("div");e1.appendChild(et);main.appendChild(e1);
-  const dt=mk("table");dt.innerHTML='<thead><tr><th>Taxes / Deductions</th><th class="r">Current amt</th></tr></thead>';const db=mk("tbody");
-  const DC={"Federal":"FED","Social Security":"FICA-SSA","Medicare":"FICA-MED","Local 52 dues":"LC52","NY State":"NY ST","NY State (resident)":"NY ST","NYC":"NY NY CITY","NY SDI & PFL":"NY SDI / WK PDLV","NJ State":"NJ ST","NJ TDI & FLI":"NJ TDI / FLI","PA State":"PA ST","PA UC":"PA UC","PA local EIT":"PA LOCAL EIT","CT State":"CT ST","CT Paid Leave":"CT PAID LEAVE"};
-  (C.ded||[]).forEach(([n,v])=>{const tr=mk("tr");tr.appendChild(mk("td",null,DC[n]||n.toUpperCase()));tr.appendChild(mk("td","r",v.toFixed(2)));db.appendChild(tr)});
-  if(!C.f){const tr=mk("tr");const td=mk("td",null,"Set up est. net pay on the punch card to see taxes.");td.colSpan=2;tr.appendChild(td);db.appendChild(tr)}
-  dt.appendChild(db);const e2=mk("div");e2.appendChild(dt);main.appendChild(e2);
-  el.appendChild(main);
-  const tt=mk("table","stub-tot");tt.innerHTML='<thead><tr><th>Totals</th><th class="r">Hours</th><th class="r">Gross</th><th class="r">FIT taxable</th><th class="r">Deductions</th><th class="r">Net pay</th></tr></thead>';
-  const tr=mk("tr");const m2=v=>v==null?"—":v.toLocaleString("en-US",{minimumFractionDigits:2,maximumFractionDigits:2});
-  ["Current",(Math.round(P.hours*10)/10).toFixed(1),m2(P.gross),m2(C.f?C.taxable:null),m2(C.f?C.dedTot:null),m2(C.net)].forEach((v,i)=>tr.appendChild(mk("td",i?"r":null,v)));
-  const tb=mk("tbody");tb.appendChild(tr);tt.appendChild(tb);el.appendChild(tt);
-  // Phones: the same totals as a list
-  const tm=mk("div","stub-tot-m");tm.appendChild(kv([["Hours",(Math.round(P.hours*10)/10).toFixed(1)],["Gross",m2(P.gross)],["FIT taxable",m2(C.f?C.taxable:null)],["Deductions",m2(C.f?C.dedTot:null)],["Net pay",m2(C.net)]]));el.appendChild(tm);
-  el.appendChild(mk("p","stub-foot","Built from the times and rates entered in Punch Card for this week, using published withholding tables. It's an estimate for your personal use only, not a pay record, and your actual check will differ. Punch Card isn't a tax advisor."));
-  showView("stubView");
+  if(P.meals)er("MEAL P","","",nm(P.meals));
+  P.earn.forEach(x=>er(CODE[x.m]||x.m+"X",(x.rate*x.m).toFixed(4),(Math.round(x.h*10)/10).toFixed(1),nm(x.amt)));
+  [["kit","RENTNT"],["car","AUTO"],["cell","CELL"],["pd","DIEM"]].forEach(([k,cd])=>{if(P.alw[k])er(cd,"","",nm(P.alw[k]))});
+  L.appendChild(et);const un=h("div","sb-union");lv(un,[["Union:","LOCAL 52"],["Occupation Title:",jobN.toUpperCase()]]);L.appendChild(un);mn.appendChild(L);
+  const R=h("div","sb-box sb-tax");const dt=h("table");const dh=h("tr");[["Taxes",""],["Deductions",""],["Current Amt","r"],["YTD","r"]].forEach(([x,cl])=>dh.appendChild(h("th",cl,x)));dt.appendChild(dh);
+  const DC={"Federal":"FED","Social Security":"FICA-SSA","Medicare":"FICA-MED","Local 52 dues":"LC52","NY State":"NY ST","NY State (resident)":"NY ST","NYC":"NY NY NY CITY","NY SDI & PFL":"NY SDI / WK PDLV","NJ State":"NJ ST","NJ TDI & FLI":"NJ TDI / FLI","PA State":"PA ST","PA UC":"PA UC","PA local EIT":"PA LOCAL EIT","CT State":"CT ST","CT Paid Leave":"CT PAID LEAVE"};
+  // Same order as the stub: federal, FICA, union, state insurance, then state and city taxes
+  const ORD=["Federal","Social Security","Medicare","Local 52 dues","NY SDI & PFL","NJ TDI & FLI","PA UC","CT Paid Leave","NJ State","NY State","NY State (resident)","NYC","PA State","PA local EIT","CT State"];
+  (C.ded||[]).slice().sort((x,y)=>ORD.indexOf(x[0])-ORD.indexOf(y[0])).forEach(([n,v])=>{const tr=h("tr");tr.appendChild(h("td",null,DC[n]||n.toUpperCase()));tr.appendChild(h("td"));tr.appendChild(h("td","r",nm(v)));tr.appendChild(h("td","r",""));dt.appendChild(tr)});
+  if(!C.f){const tr=h("tr");const td=h("td",null,"Set up est. net pay in the PAYCHECK ESTIMATE card to fill in taxes.");td.colSpan=4;tr.appendChild(td);dt.appendChild(tr)}
+  R.appendChild(dt);mn.appendChild(R);S.appendChild(mn);
+  // Totals
+  const T=h("table","sb-tot");const th=h("tr");[["TOTALS",""],["Hours","r"],["Gross","r"],["FIT Taxable","r"],["Deductions","r"],["Net Pay","r"]].forEach(([x,cl])=>th.appendChild(h("th",cl,x)));T.appendChild(th);
+  [["Current:",(Math.round(P.hours*10)/10).toFixed(1),nm(P.gross),C.f?nm(C.taxable):"",C.f?nm(C.dedTot):"",C.net!=null?nm(C.net):""],["YTD:","","","","",""]].forEach(row=>{const tr=h("tr");row.forEach((v,i)=>tr.appendChild(h("td",i?"r":null,v)));T.appendChild(tr)});
+  S.appendChild(T);
+  const ui=h("div","sb-ui");ui.appendChild(h("b",null,"Unemployment Info: "));ui.append("Estimate only  ·  State: "+(ST[f.work]||"—")+"  ·  Made with Punch Card from the times and rates you entered. Your real check will differ. Punch Card isn't a tax advisor.");S.appendChild(ui);
+  showView("stubView");fitStub();
 }
+// The stub keeps its paper proportions and scales down to fit the screen
+function fitStub(){const w=$("stubSheet").querySelector(".sb-scale"),s=w&&w.firstChild;if(!s)return;s.style.transform="";const avail=$("stubSheet").clientWidth,k=Math.min(1,avail/s.offsetWidth);s.style.transform="scale("+k+")";w.style.height=Math.ceil(s.offsetHeight*k)+"px"}
+addEventListener("resize",()=>{if(!$("stubView").hidden)fitStub()});
 $("stubBtn").addEventListener("click",openStub);
 $("stubBack").addEventListener("click",()=>{showView("pcView");render();setTimeout(()=>{const c=$("payCard");if(c)window.scrollTo(0,c.getBoundingClientRect().top+window.scrollY-10)},30)});
 $("payTgl").addEventListener("click",()=>{
