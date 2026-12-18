@@ -128,6 +128,10 @@ button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-vis
 /* Black gaps between the pickers, the day, the week and copy times */
 .slip-day,.weekcard,.paycard,.copycard{margin-top:14px}
 .copycard .copyc{border-top:0}
+.cc-top{display:flex;align-items:center;justify-content:space-between;gap:12px}
+.cc-top .crew-toggle{flex:none}
+.cc-body{display:flex;flex-direction:column;gap:10px}
+.cc-body[hidden]{display:none}
 .job{display:flex;flex-direction:column;gap:5px}
 .pickrow{display:flex;gap:8px;align-items:stretch}
 .pickrow select{flex:1;min-width:0}
@@ -908,11 +912,13 @@ textarea#copybox{width:100%;font-family:var(--mono);font-size:.72rem;min-height:
 
   <section class="card copycard" aria-label="Copy times for other crew members">
     <div class="copyc" id="copyC">
-      <div class="cc-h">Copy times for other crew members</div>
+      <div class="cc-top"><div class="cc-h" id="ccH">Copy times for other crew members</div><button type="button" class="crew-toggle" id="ccTgl" role="switch" aria-checked="false" aria-labelledby="ccH"><span class="sw" aria-hidden="true"></span></button></div>
+      <div class="cc-body" id="ccBody" hidden>
       <div class="cc-days" id="ccDays" role="group" aria-label="Days to copy"></div>
       <details class="cc-pick" id="ccPick"><summary id="ccSum">Choose crew members</summary><div class="cc-list" id="ccList"></div></details>
       <p class="cc-msg" id="ccMsg" role="status"></p>
       <button type="button" class="cc-go" id="ccGo" disabled>Copy times</button>
+      </div>
     </div>
   </section>
 
@@ -3428,6 +3434,10 @@ $("addBack").addEventListener("click",()=>{
 });
 ["project","emp","job"].forEach(kd=>$("g-"+kd).addEventListener("click",()=>{const v=$("f-"+kd).value;openAdd(kd,v&&v.indexOf("__")!==0?v:null)}));
 // ---------- Project, job and employee: one button each, opening its page with a name search ----------
+// Copy times: shown only while its switch is on (remembered on this device)
+function syncCopyTgl(){const on=ls(true,"pc-copy")==="1";$("ccTgl").setAttribute("aria-checked",String(on));$("ccBody").hidden=!on}
+$("ccTgl").addEventListener("click",()=>{ls(false,"pc-copy",ls(true,"pc-copy")==="1"?"0":"1");syncCopyTgl()});
+syncCopyTgl();
 function syncPickBtns(){["project","job","emp"].forEach(k=>{const b=$("pk-"+k);if(!b)return;const v=$("f-"+k).value,ok=v&&v.indexOf("__")!==0;
   b.querySelector(".pk-v").textContent=ok?v:"Choose "+(/^[aeiou]/i.test(PICK_LABEL[k])?"an ":"a ")+PICK_LABEL[k];b.classList.toggle("empty",!ok);b.setAttribute("aria-label",(ok?PICK_LABEL[k]+": "+v:"Choose "+PICK_LABEL[k])+". Opens its page.")})}
 ["project","job","emp"].forEach(k=>$("pk-"+k).addEventListener("click",()=>{const v=$("f-"+k).value;openAdd(k,v&&v.indexOf("__")!==0?v:null)}));
