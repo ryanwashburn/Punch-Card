@@ -61,14 +61,14 @@ h1{font-family:var(--display);font-weight:800;font-size:1.7rem;letter-spacing:-.
 body>section>.note,.wrap>.note,.wrap>header,.wrap>header .sub,.wrap>header .clock,body>section>header,body>section>header .sub,body>section>h1,body>section>p,.sign-brand,.sign-brand .sub{color:var(--on-page)}
 
 .slip{background:var(--card);border:1px solid var(--rule);border-radius:6px;padding:18px;display:flex;flex-direction:column;gap:16px;position:relative}
-.slip-head{display:flex;justify-content:space-between;align-items:baseline;gap:10px;flex-wrap:wrap;scroll-margin-top:calc(12px + env(safe-area-inset-top,0px))}
+.slip-head{display:flex;justify-content:space-between;align-items:baseline;gap:10px;row-gap:6px;flex-wrap:wrap;scroll-margin-top:calc(12px + env(safe-area-inset-top,0px))}
 .day-name{font-weight:700;font-size:1.15rem}
 /* The Skip lunch / Undo row takes no space while both are hidden, so the slider has even gaps */
 .slip-day .actions:not(:has(> :not([hidden]))){display:none}
-.today-tag{flex:1 1 100%;margin-bottom:-8px;font-size:.78rem;font-weight:800;letter-spacing:.14em;text-transform:uppercase;color:var(--ok)}
+.today-tag{flex:1 1 100%;margin-bottom:-6px;line-height:1;font-size:.78rem;font-weight:800;letter-spacing:.14em;text-transform:uppercase;color:var(--ok)}
 .date-line{display:flex;align-items:center;gap:8px;min-width:0;flex:1 1 100%}
-.date-line .day-name{flex:1;white-space:nowrap;overflow:hidden;line-height:46px;height:46px}
-.date-line{height:46px}
+.date-line .day-name{flex:1;white-space:nowrap;overflow:hidden;line-height:38px;height:38px}
+.date-line{height:38px}
 .date-line .cal-btn{flex:none}
 .day-nav{display:flex;gap:6px;flex:none;margin-left:auto;margin-right:6px}
 .cal-btn{appearance:none;display:inline-grid;place-items:center;width:36px;height:36px;flex:none;border:1px solid var(--rule);border-radius:4px;background:var(--soft);color:var(--ink);cursor:pointer}
@@ -1707,7 +1707,9 @@ $("dayPrev").addEventListener("click",()=>stepDay(-1));$("dayNext").addEventList
 function fitDayName(){
   const el=$("dayName"),line=el&&el.parentElement;if(!el||!line||!line.offsetParent)return;
   const nav=line.querySelector(".day-nav"),room=line.clientWidth-$("calBtn").offsetWidth-(nav?nav.offsetWidth+6:0)-12;if(room<=0)return;
-  el.style.fontSize="100px";const w=el.scrollWidth;if(!w)return;
+  // One size for every date: fit the widest possible date (longest day, month and two digits), so the size never jumps
+  const txt=el.textContent,yr=/, \d{4}$/.test(txt)?", 2026":"";el.style.fontSize="100px";let w=0;
+  DOWL.forEach(d=>MON.forEach(m=>{el.textContent=d+", "+m+" 30"+yr;w=Math.max(w,el.scrollWidth)}));el.textContent=txt;if(!w)return;
   el.style.fontSize=Math.max(16,Math.min(40,Math.floor(100*room/w*0.98)))+"px";
 }
 window.addEventListener("resize",()=>fitDayName());
