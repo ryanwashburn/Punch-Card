@@ -984,7 +984,7 @@ textarea#copybox{width:100%;font-family:var(--mono);font-size:.72rem;min-height:
   <form class="sendp" id="sendPanel" hidden novalidate aria-labelledby="sendTitle">
     <h3 id="sendTitle">Send time card</h3>
     <p class="hint">Sends this time card as a PDF from your own email.</p>
-    <div class="fld"><label for="snd-to">Send to</label><input type="email" id="snd-to" list="sndList" autocomplete="off" inputmode="email" placeholder="approver@production.com"><datalist id="sndList"></datalist><span class="hint" id="snd-tohint"></span></div>
+    <div class="fld"><label for="snd-to">Send to</label><input type="text" id="snd-to" data-multi="1" list="sndList" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" inputmode="email" placeholder="approver@production.com, another@…"><datalist id="sndList"></datalist><span class="hint" id="snd-tohint"></span></div>
     <div class="fld"><label for="snd-sub">Subject</label><input id="snd-sub" autocomplete="off"></div>
     <div class="fld"><label for="snd-msg">Message</label><textarea id="snd-msg" rows="3"></textarea></div>
     <div class="row2">
@@ -2789,9 +2789,16 @@ async function makeTimecardPdf(fileName){
   pdf.addImage(img,"JPEG",(pw-w)/2,(ph-h)/2,w,h);
   return new File([pdf.output("blob")],fileName,{type:"application/pdf"});
 }
-function mailtoLink(to,sub,body){return "mailto:"+encodeURIComponent(to).replace(/%40/g,"@")+"?subject="+encodeURIComponent(sub)+"&body="+encodeURIComponent(body)}
+// Recipient fields take several addresses: typing a comma starts the next one ("a@x.com, b@y.com")
+function emailList(s){return String(s||"").split(/[,;]/).map(x=>x.trim()).filter(Boolean)}
+function emailsOk(s){const l=emailList(s);return l.length>0&&l.every(x=>/^[^\s@,;]+@[^\s@,;]+\.[^\s@,;]+$/.test(x))}
+function setMultiEmail(i){i.type="text";i.inputMode="email";i.autocapitalize="off";i.spellcheck=false;i.setAttribute("autocorrect","off");i.dataset.multi="1"}
+document.addEventListener("input",e=>{const i=e.target;if(!(i instanceof HTMLInputElement)||i.dataset.multi!=="1")return;
+  if(e.inputType==="insertText"&&(e.data===","||e.data===";")){const atEnd=i.selectionStart===i.value.length;
+    const v=i.value.replace(/\s*[,;]\s*/g,", ").replace(/^(, )+/,"").replace(/(, ){2,}/g,", ");if(v!==i.value){i.value=v;if(atEnd)i.setSelectionRange(v.length,v.length)}}});
+function mailtoLink(to,sub,body){return "mailto:"+emailList(to).map(x=>encodeURIComponent(x).replace(/%40/g,"@")).join(",")+"?subject="+encodeURIComponent(sub)+"&body="+encodeURIComponent(body)}
 function openMail(href){const a=document.createElement("a");a.href=href;document.body.appendChild(a);a.click();a.remove()}
-function validTo(){const to=$("snd-to").value.trim();if(!/^\S+@\S+\.\S+$/.test(to)){sndStatus("Enter the email address to send it to.",true);$("snd-to").focus();return ""}return to}
+function validTo(){const to=$("snd-to").value.trim().replace(/[,;\s]+$/,"");if(!emailsOk(to)){sndStatus(emailList(to).length>1?"One of those email addresses doesn't look right. Separate them with commas.":"Enter the email address to send it to.",true);$("snd-to").focus();return ""}return emailList(to).join(", ")}
 $("tcSend").addEventListener("click",()=>{
   const p=$("sendPanel");
   if(!p.hidden){p.hidden=true;return}
@@ -3173,6 +3180,7 @@ function openAdd(kind,editName){
     if(mode==="select"){i=document.createElement("select");i.id="add-"+k;fillSel(i,[["","Choose one"]].concat(max.map(o=>[o,o])))}
     else{i=document.createElement("input");i.id="add-"+k;i.autocomplete="off";if(mode)i.inputMode=mode;}
     if(mode==="tel"||mode==="email")i.type=mode;
+    if(mode==="email"){setMultiEmail(i);i.placeholder="name@example.com, another@example.com"}
     if(mode==="tel"){i.inputMode="tel";i.placeholder="(555) 123-4567"}
     if(max&&mode!=="select")i.maxLength=max;
     if(k==="invite"){
@@ -3247,7 +3255,7 @@ function buildInviteBox(emp){
   if(sameName(emp.name,selfEmp)){const n=document.createElement("p");n.className="inv-st";n.textContent="This is you, so there's no one to invite.";box.appendChild(n);tail.appendChild(box);return}
   const fe=document.createElement("div");fe.className="fld";
   const le=document.createElement("label");le.htmlFor="inv-email";le.textContent="Their email";
-  const ie=document.createElement("input");ie.type="email";ie.id="inv-email";ie.autocomplete="off";ie.inputMode="email";ie.value=emp.email||"";
+  const ie=document.createElement("input");ie.type="email";ie.id="inv-email";ie.autocomplete="off";ie.inputMode="email";ie.value=emailList(emp.email)[0]||"";
   fe.appendChild(le);fe.appendChild(ie);box.appendChild(fe);
   const ft=document.createElement("div");ft.className="fld";
   const lt=document.createElement("label");lt.htmlFor="inv-tier";lt.textContent="Access";
@@ -3532,10 +3540,10 @@ $("addCancel").addEventListener("click",closeAdd);
 $("addForm").addEventListener("submit",e=>{
   e.preventDefault();
   const kind=addKind,sp=ADD_SPEC[kind];
-  const entry={};sp.fields.forEach(([k,,,,mode])=>{const el=$("add-"+k);if(mode==="sig"){if(addSig)entry[k]=addSig;return}if(mode==="check"){if(el.checked)entry[k]=true;return}const v=el.value.trim();if(v)entry[k]=v});
+  const entry={};sp.fields.forEach(([k,,,,mode])=>{const el=$("add-"+k);if(mode==="sig"){if(addSig)entry[k]=addSig;return}if(mode==="check"){if(el.checked)entry[k]=true;return}let v=el.value.trim();if(mode==="email")v=emailList(v).join(", ");if(v)entry[k]=v});
   if(kind==="job"){if(jobDraft.kit)entry.kit=clone(jobDraft.kit);if(jobDraft.car)entry.car=clone(jobDraft.car);if(jobDraft.phone)entry.phone=clone(jobDraft.phone);if(jobDraft.pd)entry.pd=clone(jobDraft.pd)}
-  const badEm=sp.fields.find(([k,,,,mode])=>mode==="email"&&entry[k]&&!/^\S+@\S+\.\S+$/.test(entry[k]));
-  if(badEm){$("addMsg").textContent="That "+badEm[1].toLowerCase()+" doesn't look right. Check it, or leave it blank.";$("add-"+badEm[0]).focus();return}
+  const badEm=sp.fields.find(([k,,,,mode])=>mode==="email"&&entry[k]&&!emailsOk(entry[k]));
+  if(badEm){$("addMsg").textContent="That "+badEm[1].toLowerCase()+" doesn't look right. Check it, or leave it blank. Separate more than one with commas.";$("add-"+badEm[0]).focus();return}
   if(!entry.name){$("addMsg").textContent="Enter the "+sp.fields.find(f=>f[0]==="name")[1].toLowerCase()+" to save it.";$("add-name").focus();return}
   const miss=sp.fields.find(f=>f[3]&&f[0]!=="name"&&!entry[f[0]]);
   if(miss){$("addMsg").textContent="Enter the "+miss[1].toLowerCase()+" to save it.";$("add-"+miss[0]).focus();return}
@@ -4139,7 +4147,7 @@ if(!configured||typeof firebase==="undefined"){
     let i;
     if(mode==="select"){i=document.createElement("select");fillSel(i,[["","Choose one"]].concat(max.map(o=>[o,o])))}
     else{i=document.createElement("input");i.autocomplete="off";if(mode&&mode!=="password")i.inputMode=mode;if(mode==="tel"||mode==="email"||mode==="password")i.type=mode;if(max&&mode!=="select")i.maxLength=max}
-    i.id=id;f.appendChild(l);f.appendChild(i);
+    i.id=id;if(mode==="email"&&id!=="pf-emp-email")setMultiEmail(i);if(mode==="tel"){i.inputMode="tel";i.placeholder="(555) 123-4567"}f.appendChild(l);f.appendChild(i);
     if(hint){const h=document.createElement("span");h.className="hint";h.textContent=hint;f.appendChild(h)}
     return f;
   }
@@ -4169,7 +4177,7 @@ if(!configured||typeof firebase==="undefined"){
     if(!emp.name){msg("Enter your name.");$("pf-emp-name").focus();return}
     if(!emp.email||!okEmail(emp.email)){msg("Enter a valid email. You'll use it to sign in.");$("pf-emp-email").focus();return}
     if(emp.ssn4&&!/^\d{4}$/.test(emp.ssn4)){msg("The Social Security box takes just the last 4 digits.");$("pf-emp-ssn4").focus();return}
-    if(job.approver&&!okEmail(job.approver)){msg("That timecard approver email doesn't look right. Check it, or leave it blank.");$("pf-job-approver").focus();return}
+    if(job.approver)job.approver=emailList(job.approver).join(", ");if(job.approver&&!emailsOk(job.approver)){msg("That timecard approver email doesn't look right. Check it, or leave it blank.");$("pf-job-approver").focus();return}
     if(Object.keys(job).length&&!job.name){msg("Add a job title, or clear the other job fields.");$("pf-job-name").focus();return}
     if(job.deptadmin){emp.deptadmin=true;delete job.deptadmin}
     if(job.name&&!job.dept){msg("Add the dept for your job title, for example Grip or Electric.");$("pf-job-dept").focus();return}
