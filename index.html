@@ -3117,6 +3117,16 @@ let addKind=null;
 // Opening with a name shows that saved item's settings to view or change; without one it adds a new item
 const EDIT_TITLE={project:"Project settings",emp:"Employee settings",job:"Job title settings"};
 let addEdit=null;
+// Phone numbers: number keypad, "(555) " after three digits and a hyphen after the next three: (555) 123-4567
+function fmtTel(v,del){
+  const raw=String(v||"");if(/^\s*\+/.test(raw))return raw; // leave international numbers as typed
+  const d=raw.replace(/\D/g,"");if(d.length>10)return raw.trim();if(!d)return "";
+  let s="("+d.slice(0,3);if(d.length>=3)s+=") ";if(d.length>3)s+=d.slice(3,6);if(d.length>=6)s+="-";if(d.length>6)s+=d.slice(6);
+  return del?s.replace(/[)\s-]+$/,""):s;   // when deleting, don't put back the separator just removed
+}
+document.addEventListener("input",e=>{const i=e.target;if(!(i instanceof HTMLInputElement)||i.type!=="tel")return;
+  const del=/^delete/.test(e.inputType||""),atEnd=i.selectionStart===i.value.length,v=fmtTel(i.value,del);
+  if(v!==i.value){i.value=v;if(atEnd)i.setSelectionRange(v.length,v.length)}});
 function findEntry(kind,n){return n?((((tcDocs.tclists||{})[kind])||[]).find(e=>e.name&&e.name.toLowerCase()===n.toLowerCase())||null):null}
 function openAdd(kind,editName){
   addKind=kind;const sp=ADD_SPEC[kind];addEdit=editName||null;
@@ -3163,6 +3173,7 @@ function openAdd(kind,editName){
     if(mode==="select"){i=document.createElement("select");i.id="add-"+k;fillSel(i,[["","Choose one"]].concat(max.map(o=>[o,o])))}
     else{i=document.createElement("input");i.id="add-"+k;i.autocomplete="off";if(mode)i.inputMode=mode;}
     if(mode==="tel"||mode==="email")i.type=mode;
+    if(mode==="tel"){i.inputMode="tel";i.placeholder="(555) 123-4567"}
     if(max&&mode!=="select")i.maxLength=max;
     if(k==="invite"){
       // Sits just above the Save button, with its own heading
@@ -3185,7 +3196,7 @@ function openAdd(kind,editName){
     sp.fields.forEach(([k,,,,mode])=>{const el=$("add-"+k);if(!el)return;
       if(mode==="sig"){addSig=cur.sig||null;updSigPrev();return}
       if(mode==="check"){if(k==="defjob"){const ee=empEntry();el.checked=!!(ee&&ee.defaultJob&&ee.defaultJob.toLowerCase()===cur.name.toLowerCase())}else el.checked=!!cur[k]}
-      else el.value=cur[k]||""});
+      else el.value=el.type==="tel"?fmtTel(cur[k]||""):(cur[k]||"")});
   }
   if(kind==="job"){const ee=empEntry();$("add-deptadmin").checked=!!(ee&&ee.deptadmin)}   // belongs to the person, not the title
   if(kind==="emp"&&cur&&(!share||(share.tier==="admin"&&coPerm("invite","crew")!=="off"&&!sameName(cur.name,selfEmp))))buildInviteBox(cur);
