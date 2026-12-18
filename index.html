@@ -492,11 +492,11 @@ td.bad{color:var(--warn);font-weight:700}
 .wk-counts .wc-line span{white-space:nowrap}
 .paycard{padding:18px 20px}
 .pay-head{display:flex;align-items:center;justify-content:space-between;gap:12px}
-.pay-title{margin:0;font-family:var(--display);font-size:1.25rem;font-weight:800;letter-spacing:.01em}
+.pay-title{margin:0;font-family:var(--display);font-size:clamp(.8rem,4.3vw,1.2rem);font-weight:800;letter-spacing:.02em;white-space:nowrap}
 .pay-body{display:flex;flex-direction:column;gap:12px;margin-top:14px;padding-top:14px;border-top:1px solid var(--rule)}
 .pay-row{display:flex;align-items:baseline;justify-content:space-between;gap:12px}
 .pay-big{font-family:var(--mono);font-size:1.7rem;font-weight:700}
-.pay-netr{display:flex;align-items:center;gap:8px}
+.pay-ctl{display:flex;align-items:center;gap:10px}
 .pay-net{display:flex;flex-direction:column;gap:10px;padding-top:12px;border-top:1px dashed var(--rule)}
 .pay-tbl{width:100%;border-collapse:collapse;font-size:.88rem}
 .pay-tbl td{padding:4px 0;border-bottom:1px solid color-mix(in srgb,var(--rule) 60%,transparent);color:var(--ink)}
@@ -869,13 +869,13 @@ textarea#copybox{width:100%;font-family:var(--mono);font-size:.72rem;min-height:
   </section>
 
   <section class="card paycard" id="payCard" aria-label="Paycheck estimate">
-    <div class="pay-head"><h2 class="pay-title">PAYCHECK ESTIMATE</h2><button type="button" class="crew-toggle" id="payTgl" role="switch" aria-checked="false" aria-label="Show paycheck estimate"><span class="sw" aria-hidden="true"></span></button></div>
+    <div class="pay-head"><h2 class="pay-title">PAYCHECK ESTIMATE</h2><span class="pay-ctl"><button type="button" class="crew-toggle" id="payTgl" role="switch" aria-checked="false" aria-label="Show paycheck estimate"><span class="sw" aria-hidden="true"></span></button><button type="button" class="net-gear" id="netGear" hidden aria-label="Net pay factors" title="Net pay factors"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06A1.65 1.65 0 0 0 4.68 15a1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06A1.65 1.65 0 0 0 9 4.68a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06A1.65 1.65 0 0 0 19.4 9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg></button></span></div>
     <div class="pay-body" id="payBody" hidden>
       <div class="pay-row"><span class="sub">Est. gross to date</span><b class="pay-big" id="weekGross">—</b></div>
       <table class="pay-tbl" id="payEarn" aria-label="Earnings"></table>
       <div class="gross-note" id="grossNote"></div>
       <div class="pay-net" id="payNet">
-        <div class="pay-row"><span class="sub">Est. net</span><span class="pay-netr"><b class="pay-big net-amt" id="netAmt">—</b><button type="button" class="net-gear" id="netGear" aria-label="Net pay factors" title="Net pay factors"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06A1.65 1.65 0 0 0 4.68 15a1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06A1.65 1.65 0 0 0 9 4.68a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06A1.65 1.65 0 0 0 19.4 9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg></button></span></div>
+        <div class="pay-row"><span class="sub">Est. net</span><b class="pay-big net-amt" id="netAmt">—</b></div>
         <table class="pay-tbl" id="payDed" aria-label="Deductions"></table>
         <p class="pay-note" id="netNoteLine"></p>
         <button type="button" class="link pay-setup" id="netSetup" hidden>Set up est. net pay ›</button>
@@ -2855,7 +2855,7 @@ function payCalc(){
 }
 function renderPay(){
   const vo=!!(share&&share.tier==="view"),on=ls(true,"pc-pay")==="1";
-  $("payCard").hidden=vo;$("payTgl").setAttribute("aria-checked",String(on));$("payBody").hidden=!on;if(vo||!on||!payWk)return;
+  $("payCard").hidden=vo;$("payTgl").setAttribute("aria-checked",String(on));$("payBody").hidden=!on;$("netGear").hidden=vo||!on;if(vo||!on||!payWk)return;
   const P=payWk,C=payCalc(),T=$("payEarn");T.textContent="";
   const row=(cells,cls)=>{const tr=document.createElement("tr");if(cls)tr.className=cls;cells.forEach((c,i)=>{const td=document.createElement("td");td.textContent=c;if(i===1&&cls!=="tot")td.className="mut";tr.appendChild(td)});return tr};
   P.earn.forEach(e=>T.appendChild(row([PAY_LAB[e.m]||e.m+"x",(Math.round(e.h*100)/100)+" hrs × "+$m(e.rate*e.m),$m(e.amt)])));
@@ -2864,7 +2864,7 @@ function renderPay(){
   if(T.children.length)T.appendChild(row(["Est. gross","",$m(P.gross)],"tot"));
   // Net
   const D=$("payDed");D.textContent="";
-  $("netSetup").hidden=!!C.f;$("netGear").hidden=!C.f;$("netAmt").textContent=C.net!=null?$m(C.net):"—";
+  $("netSetup").hidden=!!C.f;$("netAmt").textContent=C.net!=null?$m(C.net):"—";
   $("netAmt").closest(".pay-row").hidden=!C.f;
   if(C.f&&C.ded.length){C.ded.forEach(d=>D.appendChild(row([d[0],"","−"+$m(d[1])])));D.appendChild(row(["Est. net","",$m(C.net)],"tot"))}
   $("netNoteLine").textContent=C.f?(C.note?C.note+". ":"")+"Kit rental, cell and per diem aren't taxed; the car allowance is.":"";
