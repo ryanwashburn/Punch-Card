@@ -497,6 +497,8 @@ td.bad{color:var(--warn);font-weight:700}
 .pay-row{display:flex;align-items:baseline;justify-content:space-between;gap:12px}
 .pay-big{font-family:var(--mono);font-size:1.7rem;font-weight:700}
 .pay-ctl{display:flex;align-items:center;gap:10px}
+.pay-we{margin-top:3px;font-size:.85rem;color:var(--muted)}
+.pay-we b{color:var(--ink);font-weight:700}
 .pay-net{display:flex;flex-direction:column;gap:10px;padding-top:12px;border-top:1px dashed var(--rule)}
 .pay-tbl{width:100%;border-collapse:collapse;font-size:.88rem}
 .pay-tbl td{padding:4px 0;border-bottom:1px solid color-mix(in srgb,var(--rule) 60%,transparent);color:var(--ink)}
@@ -888,7 +890,7 @@ textarea#copybox{width:100%;font-family:var(--mono);font-size:.72rem;min-height:
   </section>
 
   <section class="card paycard" id="payCard" aria-label="Paycheck estimate">
-    <div class="pay-head"><h2 class="pay-title">PAYCHECK ESTIMATE</h2><span class="pay-ctl"><button type="button" class="crew-toggle" id="payTgl" role="switch" aria-checked="false" aria-label="Show paycheck estimate"><span class="sw" aria-hidden="true"></span></button><button type="button" class="net-gear" id="netGear" hidden aria-label="Net pay factors" title="Net pay factors"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06A1.65 1.65 0 0 0 4.68 15a1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06A1.65 1.65 0 0 0 9 4.68a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06A1.65 1.65 0 0 0 19.4 9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg></button></span></div>
+    <div class="pay-head"><div><h2 class="pay-title">PAYCHECK ESTIMATE</h2><div class="pay-we" id="payWE"></div></div><span class="pay-ctl"><button type="button" class="crew-toggle" id="payTgl" role="switch" aria-checked="false" aria-label="Show paycheck estimate"><span class="sw" aria-hidden="true"></span></button><button type="button" class="net-gear" id="netGear" hidden aria-label="Net pay factors" title="Net pay factors"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06A1.65 1.65 0 0 0 4.68 15a1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06A1.65 1.65 0 0 0 9 4.68a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06A1.65 1.65 0 0 0 19.4 9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg></button></span></div>
     <div class="pay-body" id="payBody" hidden>
       <div class="pay-row"><span class="sub">Est. gross to date</span><b class="pay-big" id="weekGross">—</b></div>
       <table class="pay-tbl" id="payEarn" aria-label="Earnings"></table>
@@ -899,7 +901,7 @@ textarea#copybox{width:100%;font-family:var(--mono);font-size:.72rem;min-height:
         <p class="pay-note" id="netNoteLine"></p>
         <button type="button" class="link pay-setup" id="netSetup" hidden>Set up est. net pay ›</button>
       </div>
-      <button type="button" class="pay-stub" id="stubBtn">View mock paystub</button>
+      <button type="button" class="pay-stub" id="stubBtn">View paystub est.</button>
       <p class="pay-disc">Estimates for your personal use only. Punch Card isn't a tax advisor.</p>
     </div>
   </section>
@@ -939,7 +941,7 @@ textarea#copybox{width:100%;font-family:var(--mono);font-size:.72rem;min-height:
 
   <button type="button" class="export" id="exportBtn">Export to Timecard</button>
 </div>
-<section id="stubView" hidden aria-label="Mock paystub">
+<section id="stubView" hidden aria-label="Paystub estimate">
   <div class="tc-bar"><button type="button" class="tc-back" id="stubBack">‹ Back to Punch Card</button></div>
   <div class="stub" id="stubSheet"></div>
 </section>
@@ -2874,6 +2876,7 @@ function payCalc(){
 }
 function renderPay(){
   const vo=!!(share&&share.tier==="view"),on=ls(true,"pc-pay")==="1";
+  {const we=weekDays()[6],el=$("payWE");el.textContent="Week ending: ";const b=document.createElement("b");b.textContent=DOWL[we.getDay()].slice(0,3)+", "+MON[we.getMonth()]+" "+we.getDate()+", "+we.getFullYear();el.appendChild(b)}
   $("payCard").hidden=vo;$("payTgl").setAttribute("aria-checked",String(on));$("payBody").hidden=!on;$("netGear").hidden=vo||!on;if(vo||!on||!payWk)return;
   const P=payWk,C=payCalc(),T=$("payEarn");T.textContent="";
   const row=(cells,cls)=>{const tr=document.createElement("tr");if(cls)tr.className=cls;cells.forEach((c,i)=>{const td=document.createElement("td");td.textContent=c;if(i===1&&cls!=="tot")td.className="mut";tr.appendChild(td)});return tr};
