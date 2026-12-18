@@ -129,6 +129,7 @@ button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-vis
 /* Black gaps between the pickers, the day, the week and copy times */
 .slip-day,.weekcard,.paycard,.copycard{margin-top:14px}
 #pcView .gap-item{margin-top:7px}
+#pcView .export{padding:12px}
 #pcView .gap-item+.card{margin-top:7px}
 .copycard .copyc{border-top:0}
 .cc-top{display:flex;align-items:center;justify-content:space-between;gap:12px}
@@ -452,6 +453,12 @@ th:first-child,td:first-child{padding-left:14px} th:last-child,td:last-child{pad
 td{padding:11px 6px;border-top:1px solid var(--rule);font-family:var(--mono);font-size:.74rem;white-space:nowrap}
 td.d{font-family:var(--body);font-size:.88rem;font-weight:600}
 td.d small{display:block;font-weight:400;color:var(--muted);font-size:.72rem}
+.weekcard td{padding-top:5px;padding-bottom:5px;line-height:1.25}
+.weekcard td.d small{display:inline;margin-left:6px}
+.weekcard td.d .d2{display:flex;align-items:center;gap:5px;max-width:10.5em;font-weight:400;font-size:.72rem;margin-top:1px}
+.weekcard td.d .d2 .altags{margin-left:0;flex:none}
+.weekcard td.d .d2 .jb{min-width:0;overflow:hidden;text-overflow:ellipsis;color:var(--ink);opacity:.75}
+.weekcard .card-head{padding-top:8px;padding-bottom:8px}
 .altags{display:inline-flex;gap:3px;margin-left:5px;vertical-align:1px}
 .altag{font-size:.6rem;font-weight:700;letter-spacing:.02em;line-height:1;padding:2px 4px;border-radius:3px;background:color-mix(in srgb,var(--ok) 16%,transparent);color:var(--ok)}
 td.lu{color:var(--lunch)}
@@ -492,8 +499,9 @@ td.bad{color:var(--warn);font-weight:700}
 .net-note:empty{display:none}
 .weekcard .foot{display:grid;grid-template-columns:1fr auto;align-items:start}
 .weekcard .foot{padding:10px 14px;row-gap:6px}
-.weekcard .foot .total{font-size:1.15rem;line-height:1.2}
-.weekcard .foot .sub{font-size:.68rem}
+.weekcard .foot .total{font-size:1.1rem;line-height:1.15}
+.weekcard .foot .sub{font-size:.64rem;line-height:1.2}
+.weekcard .foot .ot{margin-top:2px}
 .weekcard .foot .wk-tot{text-align:right}
 .wk-tot{text-align:right}
 .wk-tot .ot{justify-content:flex-end}
@@ -1802,8 +1810,10 @@ function render(){
       if(c[1]==="—")td.classList.add("dim");
       if(c[2]){const s=document.createElement("small");s.textContent=c[2];
         // Car / Kit / Cell / Per diem sit beside the date as small tags, so the day stays one row
-        if(c[0]==="d"){const tags=ALLOW.filter(x=>r[x]);if(tags.length){const g=document.createElement("span");g.className="altags";tags.forEach(x=>{const q=document.createElement("span");q.className="altag";q.textContent={car:"Car",kit:"Kit",cell:"Cell",pd:"PD"}[x];q.title=ALLOW_LABEL[x];g.appendChild(q)});s.appendChild(g)}}
-        if(c[3]){const jb=document.createElement("span");jb.className="jb";jb.textContent=c[3];s.appendChild(jb)}td.appendChild(s)}
+        // Day and date share line one; allowance tags and the project share line two
+        td.appendChild(s);let l2=null;const line2=()=>l2||(l2=td.appendChild(Object.assign(document.createElement("span"),{className:"d2"})));
+        if(c[0]==="d"){const tags=ALLOW.filter(x=>r[x]);if(tags.length){const g=document.createElement("span");g.className="altags";tags.forEach(x=>{const q=document.createElement("span");q.className="altag";q.textContent={car:"Car",kit:"Kit",cell:"Cell",pd:"PD"}[x];q.title=ALLOW_LABEL[x];g.appendChild(q)});line2().appendChild(g)}}
+        if(c[3]){const jb=document.createElement("span");jb.className="jb";jb.textContent=c[3];line2().appendChild(jb)}}
       tr.appendChild(td);
     });
     const pick=()=>{saveNote();selected=k;render();scrollToDay()};
