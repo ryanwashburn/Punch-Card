@@ -1336,21 +1336,21 @@ var pendingIn={};      // changes crew have sent you, waiting for approval
 // ---------- Co-admin privileges: Off / View / Edit for each item, separately for the admin's own records and the crew ----------
 const PERM_DEF={
   admin:[["Your times",[["punch","Your punches","In, Lunch, Back in, Wrap"],["crewt","Your crew and travel times",""],["locnote","Your location and notes",""],["allow","Your Car, Kit, Cell, Per diem",""]]],
-    ["Your details",[["ephone","Your phone",""],["eemail","Your email",""],["eloan","Your loan-out and Federal I.D.",""],["essn","Your last 4 of SSN",""],["esig","Your signature",""]]],
+    ["Your details",[["ephone","Your phone",""],["eemail","Your email",""],["eaddr","Your address",""],["eloan","Your loan-out and Federal I.D.",""],["essn","Your last 4 of SSN",""],["esig","Your signature",""]]],
     ["Your job title",[["jtitle","Title, dept, dept head",""],["jrate","Your rates and guaranteed hours",""],["jinv","Your car and kit inventory",""]]],
     ["Your time cards",[["sheet","Your time card sheet","Hand edits on your weekly card"],["send","Send and export your time cards",""]]]],
   crew:[["Times",[["punch","Punches","In, Lunch, Back in, Wrap"],["crewt","Crew times","Call, crew lunch, camera wrap"],["travel","Travel time",""],["locnote","Location and notes",""],["allow","Car, Kit, Cell, Per diem","Daily allowances"]]],
-    ["Employee details",[["ename","Name","Always visible so they can find people"],["ephone","Phone",""],["eemail","Email",""],["eloan","Loan-out and Federal I.D.",""],["essn","Last 4 of SSN",""],["esig","Signature",""]]],
+    ["Employee details",[["ename","Name","Always visible so they can find people"],["ephone","Phone",""],["eemail","Email",""],["eaddr","Address",""],["eloan","Loan-out and Federal I.D.",""],["essn","Last 4 of SSN",""],["esig","Signature",""]]],
     ["Job titles",[["jtitle","Title, dept, dept head",""],["jrate","Rates and guaranteed hours","Hourly rate, kit and phone rental"],["jinv","Car and kit inventory",""]]],
     ["Project",[["project","Project details","Production company, contacts"]]],
     ["Time cards",[["sheet","Time card sheet","Hand edits on the weekly card"],["send","Send and export time cards",""]]],
     ["Crew access",[["invite","Invite crew","Send view-only or approval invites"],["approve","Approve crew changes","Red light and approvals sheet"],["addemp","Add new employees",""]]]]
 };
-function defaultPerms(){const o={admin:{},crew:{}};PERM_DEF.admin.forEach(([,r])=>r.forEach(([k])=>o.admin[k]="off"));PERM_DEF.crew.forEach(([,r])=>r.forEach(([k])=>o.crew[k]="edit"));o.crew.essn="off";return o}
+function defaultPerms(){const o={admin:{},crew:{}};PERM_DEF.admin.forEach(([,r])=>r.forEach(([k])=>o.admin[k]="off"));PERM_DEF.crew.forEach(([,r])=>r.forEach(([k])=>o.crew[k]="edit"));o.crew.essn="off";o.crew.eaddr="off";return o}
 function permOf(perms,scope,k){const d=defaultPerms();return ((perms||{})[scope]||{})[k]||d[scope][k]||"off"}
 // Which saved fields each item covers
 const DAY_FIELDS={punch:["in","lo","li","out","autoL","grace","graceNo","wgrace","rr","dtype"],crewt:["cc","clo","cli","cbo","cw"],travel:["trA","trB","trDir","tr2"],locnote:["loc","note"],allow:["car","kit","cell","pd"]};
-const EMP_FIELDS={ename:["name"],ephone:["phone"],eemail:["email"],eloan:["loanout","fedid"],essn:["ssn4"],esig:["sig"],jtitle:["defaultJob","deptadmin"]};
+const EMP_FIELDS={ename:["name"],ephone:["phone"],eemail:["email"],eaddr:["addr"],eloan:["loanout","fedid"],essn:["ssn4"],esig:["sig"],jtitle:["defaultJob","deptadmin"]};
 const JOB_FIELDS={jtitle:["name","dept","depthead","occ","freq","approver"],jrate:["rate","guar","phone","pd"],jinv:["car"]};
 // On the admin side, "crew and travel times" is one item
 function dayGroup(f,scope){for(const g in DAY_FIELDS)if(DAY_FIELDS[g].includes(f))return scope==="admin"&&g==="travel"?"crewt":g;return null}
@@ -2923,7 +2923,8 @@ function openStub(){
   const r1=h("div","sb-row sb-r1");
   const a=h("div","sb-box sb-co");a.appendChild(h("div","sb-co-n","PUNCH CARD"));a.appendChild(h("div",null,"Paycheck estimate"));a.appendChild(h("div",null,"For your personal use only"));a.appendChild(h("div","sb-co-f","Estimate · not issued by any payroll company"));r1.appendChild(a);
   const b=h("div","sb-box sb-emp");const bt=h("div","sb-emp-t");bt.appendChild(h("b",null,(curEmpName()||"").toUpperCase()));bt.appendChild(h("span",null,"SSN:  ***-**-"+(empE.ssn4||"····")));b.appendChild(bt);
-  const ad=h("div","sb-addr");ad.appendChild(h("span","sb-l","Mailing Address"));ad.appendChild(h("span","sb-l","W-2/1099 Address"));b.appendChild(ad);r1.appendChild(b);
+  const ad=h("div","sb-addr");["Mailing Address","W-2/1099 Address"].forEach(lb=>{const col=h("div");col.appendChild(h("div","sb-l",lb));
+    const parts=(empE.addr||"").split(",").map(x=>x.trim()).filter(Boolean);if(parts.length){const st=parts.slice(0,-2).join(", ")||parts[0],ct=parts.length>2?parts.slice(-2).join(", "):parts.slice(1).join(", ");col.appendChild(h("div",null,st.toUpperCase()));if(ct)col.appendChild(h("div",null,ct.toUpperCase()))}ad.appendChild(col)});b.appendChild(ad);r1.appendChild(b);
   const c=h("div","sb-box sb-chk");lv(c,[["Check No:","ESTIMATE"],["Check Date:","—"],["Batch:",""],["Ref / Inv:",""]]);
   c.appendChild(h("div","sb-pp","PAY PERIOD"));const pp=h("div","sb-se");pp.appendChild(h("span",null,"Start: "+fmt(wd[0])));pp.appendChild(h("span",null,"End: "+fmt(wd[6])));c.appendChild(pp);
   lv(c,[["Tax / Work Days:",P.daysWorked+" / "+P.daysWorked],["Res / Work State:",(ST[f.live]||"—")+" / "+(ST[f.work]||"—")],["Pens Hrs / Days:",(Math.round(P.hours*10)/10).toFixed(1)+" / 0"]]);r1.appendChild(c);
@@ -3070,7 +3071,7 @@ const ADD_SPEC={
   project:{title:"New project",sub:"Saved projects appear in the Project name list. Production company and account # fill in the time card. Phone numbers, payroll email and the paperwork PA are kept for your records.",
     fields:[["name","Project name","",true],["multiadmin","Dept timecard admin for multiple users","",false,"check"],["contract","Contract type","The contract this project is under",false,"select",["Majors — Theatrical (NYC / 50-Mile Radius)","Majors — TV & Streaming (Episodic, SVOD, Pilots, Mini-Series)","Commercials (AICP)","Low Budget Theatrical"]],["prodco","Production company"],["acct","Account #"],["prodphone","Production phone #","",false,"tel"],["payphone","Payroll phone #","",false,"tel"],["payemail","Payroll email","",false,"email"],["papa","Paperwork PA contact","Name, phone or email"]]},
   emp:{title:"New employee",sub:"Saved names appear in the Employee name list. Phone and email are kept for your records. The other details fill in the time card's Name, Loan-out, Federal I.D. and Social Security boxes.",
-    fields:[["name","Employee name","",true],["phone","Phone number","",false,"tel"],["email","Email","",false,"email"],["loanout","Loan-out","Company name, if paid through a loan-out"],["fedid","Federal I.D. #","For loan-outs"],["ssn4","Last 4 of Social Security #","Only the last 4 digits, as on the paper card",false,"numeric",4],["sig","Signature","Used on the employee signature line of the time card when you choose to",false,"sig"]]},
+    fields:[["name","Employee name","",true],["phone","Phone number","",false,"tel"],["email","Email","",false,"email"],["addr","Address","Street, apt, city, state ZIP",false,"text"],["loanout","Loan-out","Company name, if paid through a loan-out"],["fedid","Federal I.D. #","For loan-outs"],["ssn4","Last 4 of Social Security #","Only the last 4 digits, as on the paper card",false,"numeric",4],["sig","Signature","Used on the employee signature line of the time card when you choose to",false,"sig"]]},
   job:{title:"New job title",sub:"Saved job titles appear in the Job title list. Rate, occ. code and guaranteed hours fill in the time card. Dept, dept head and approver email are kept for your records.",
     fields:[["dept","Dept","For example Grip, Electric, Camera",true],["deptadmin","Dept timecard admin (this employee)","",false,"check"],["name","Job title","",true],["defjob","Default title for this employee","",false,"check"],["depthead","Dept head"],["occ","Occ. code","Occupation code from your deal memo"],["rate","Hourly rate ($)","Used to work out 1X, 1.5X and 2X totals",false,"decimal"],["guar","Guaranteed hours","",false,"decimal"],["freq","Hiring frequency","",false,"select",["Core","Regular","Daily"]],["approver","Timecard approver email","Who approves your time card",false,"email"]]}
 };
